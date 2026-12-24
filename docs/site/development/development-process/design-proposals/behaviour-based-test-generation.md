@@ -56,7 +56,7 @@ The LLM does not write expected values. A tool adds them later, with ICU4J at fi
 
 ## Output
 
-The LLM writes two files. For currency formatting they go in `common/testData/currency/`:
+The LLM writes two files. For currency formatting they go in `common/testData/currency/behaviours/`:
 
 | File | Content |
 |---|---|
@@ -66,6 +66,7 @@ The LLM writes two files. For currency formatting they go in `common/testData/cu
 - A Behaviour ID is the anchor of its piece, two underscores, and a short name: `currencydecimal__locale_override`.
 - Each Behaviour has the exact spec text (`quote`) and the CLDR data behind its inputs (`reason`). A reviewer or a script can check both against the spec and the data.
 - The TSV file is the one that gets the expected values.
+- The files are in a subfolder because the currency test data generator deletes every `.tsv` file in `common/testData/currency/` before it writes its own.
 
 ## The Prompt
 

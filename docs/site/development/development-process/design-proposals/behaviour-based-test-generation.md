@@ -52,7 +52,7 @@ An LLM reads the spec, one Smallest Linkable Spec Piece at a time, and gives us:
 
 A subset tests a Behaviour if an implementation that breaks the rule gives a different output for at least one combination. It is minimal if removing any combination leaves a case untested.
 
-The LLM does not write expected values. A tool adds them later, with ICU4J at first.
+The LLM does not write expected values. A tool adds them later, as the section Expected Values describes.
 
 ## Output
 
@@ -68,15 +68,34 @@ The LLM writes two files. For currency formatting they go in `common/testData/cu
 - The TSV file is the one that gets the expected values.
 - The files are in a subfolder because the currency test data generator deletes every `.tsv` file in `common/testData/currency/` before it writes its own.
 
+## Expected Values
+
+A tool formats each line of the TSV file with ICU4J, and adds three columns:
+
+| Column | Content |
+|---|---|
+| `expected` | The value that ICU4J gives |
+| `ai_comment` | If the status is not `ok`: what ICU4J does, and what the behaviour asks for |
+| `status` | How the ICU4J value stands against the behaviour |
+
+| Status | Meaning |
+|---|---|
+| `ok` | The ICU4J value follows the behaviour. |
+| `not_implemented` | ICU4J has no API for the input, so the line has no value. |
+| `implementation_issue` | The ICU4J value does not follow the behaviour. |
+| `spec_unclear` | The ICU4J value differs from the behaviour, and the spec allows both or can be read both ways. |
+
+An AI compares each ICU4J value with its behaviour, picks the status, and writes the comment. Only a value with the status `ok` is an expected value for a test.
+
 ## The Prompt
 
-This prompt is for currency formatting.
+The engineer fills in the two blanks at the top of the prompt, `Source` and `Scope`. For currency formatting they are `docs/ldml/tr35-numbers.md` and `formatting a currency amount`.
 
 ```text
-You are an expert internationalization engineer. Read the currency formatting parts of UTS #35 (TR35) and turn them into a list of behaviours that we can test.
+You are an expert internationalization engineer. Read the parts of UTS #35 (TR35) that are in the scope below, and turn them into a list of behaviours that we can test.
 
-Source: docs/ldml/tr35-numbers.md in https://github.com/unicode-org/cldr (branch main)
-Scope: formatting a currency amount
+Source: [set by the engineer: the TR35 file, such as docs/ldml/tr35-numbers.md] in https://github.com/unicode-org/cldr (branch main)
+Scope: [set by the engineer: the operation, such as formatting a currency amount, or units formatting]
 
 # Definitions
 
@@ -89,7 +108,7 @@ Scope: formatting a currency amount
 
 # Tasks
 
-1. For each Smallest Linkable Spec Piece about currency formatting, extract all the Behaviours and all the Input Sets they depend on.
+1. For each Smallest Linkable Spec Piece in the scope, extract all the Behaviours and all the Input Sets they depend on.
 2. Give each Behaviour one status:
    - testable: at least one combination of input values shows whether an implementation follows it.
    - untestable: no combination of input values can show it. Say why: the formatted output never shows it, or no CLDR data uses it today.
@@ -104,7 +123,7 @@ Scope: formatting a currency amount
 - Write one rule per Behaviour. "If X is specified, use X; otherwise use Y" is two Behaviours.
 - A subset tests a Behaviour if an implementation that breaks the rule gives a different output for at least one combination.
 - A subset is minimal if removing any combination leaves a case untested. Add a combination for each input value that uses another pattern or other data.
-- Check the CLDR data before you pick a locale or a currency, and name that data in "reason". If you cannot open the data, write "data not checked" in "reason".
+- Check the CLDR data before you pick a value of a long Input Set, such as a locale, and name that data in "reason". If you cannot open the data, write "data not checked" in "reason".
 - Do not write expected outputs. We generate them separately.
 - Keep a piece that has no Behaviours, with an empty list, so we can see that you read it.
 
@@ -123,7 +142,7 @@ One valid JSON file with every piece and every Behaviour.
 - Write numbers as strings, so that "1.50" keeps its last zero.
 - "commit" is the CLDR commit that you read.
 
-This example shows the shape, with one piece:
+This example, from currency formatting, shows the shape with one piece:
 
 {
   "spec": {
@@ -198,5 +217,5 @@ currencydecimal__regular_fallback	symbol	de	EUR	standard	12.5
 
 ## Open Questions
 
-- **Other parts of the spec.** The prompt reads only `tr35-numbers.md`. Rules for currency formatting in other parts are not covered yet, such as the `cf` key (Unicode Currency Format Identifier) in `tr35.md`.
+- **Other parts of the spec.** The prompt reads one TR35 file. Rules for currency formatting in other files are not covered yet, such as the `cf` key (Unicode Currency Format Identifier) in `tr35.md`.
 - **Names of the Input Sets.** The LLM names the Input Sets. The existing test data in `common/testData/currency/` uses other column names, such as `currency_format_length` and `input`. The tool that adds the expected values needs one set of names.

@@ -52,7 +52,7 @@ An LLM reads the spec, one Smallest Linkable Spec Piece at a time, and gives us:
 
 A subset tests a Behaviour if an implementation that breaks the rule gives a different output for at least one combination. It is minimal if removing any combination leaves a case untested.
 
-The LLM does not write expected values. A tool adds them later, with ICU4J at first.
+The LLM does not write expected values. A tool adds them later, as the section Expected Values describes.
 
 ## Output
 
@@ -67,6 +67,25 @@ The LLM writes two files. For currency formatting they go in `common/testData/cu
 - Each Behaviour has the exact spec text (`quote`) and the CLDR data behind its inputs (`reason`). A reviewer or a script can check both against the spec and the data.
 - The TSV file is the one that gets the expected values.
 - The files are in a subfolder because the currency test data generator deletes every `.tsv` file in `common/testData/currency/` before it writes its own.
+
+## Expected Values
+
+A tool formats each line of the TSV file with ICU4J, and adds three columns:
+
+| Column | Content |
+|---|---|
+| `expected` | The value that ICU4J gives |
+| `ai_comment` | If the status is not `ok`: what ICU4J does, and what the behaviour asks for |
+| `status` | How the ICU4J value stands against the behaviour |
+
+| Status | Meaning |
+|---|---|
+| `ok` | The ICU4J value follows the behaviour. |
+| `not_implemented` | ICU4J has no API for the input, so the line has no value. |
+| `implementation_issue` | The ICU4J value does not follow the behaviour. |
+| `spec_unclear` | The ICU4J value differs from the behaviour, and the spec allows both or can be read both ways. |
+
+An AI compares each ICU4J value with its behaviour, picks the status, and writes the comment. Only a value with the status `ok` is an expected value for a test.
 
 ## The Prompt
 

@@ -1,0 +1,2037 @@
+{
+  "spec": {
+    "file": "docs/ldml/tr35-numbers.md",
+    "commit": "c8f03665aafde887915b11c43f249acab9af3758"
+  },
+  "input_sets": [
+    {"id": "currency_display", "type": "limited", "values": ["symbol", "symbolNarrow", "code", "name", "noCurrency"]},
+    {"id": "locale", "type": "long", "description": "CLDR locales"},
+    {"id": "currency", "type": "long", "description": "ISO 4217 currency codes, plus the additional common-use codes in CLDR"},
+    {"id": "format_length", "type": "limited", "values": ["standard", "short"]},
+    {"id": "number", "type": "infinite", "description": "The amount to format"},
+    {"id": "locale_keyword_cf", "type": "limited", "values": ["none", "standard", "account"]},
+    {"id": "locale_keyword_nu", "type": "long", "description": "Value of the nu keyword of the locale identifier: none, a numbering system ID such as latn or arab, or a category (native, traditio, finance)"},
+    {"id": "currency_usage", "type": "limited", "values": ["standard", "cash"]},
+    {"id": "precision", "type": "infinite", "description": "Numeric precision settings of the call: default when nothing is set, or the minimum and maximum number of fraction digits (such as fraction:2-2) or of significant digits (such as significant:3-3)"},
+    {"id": "explicit_plus", "type": "limited", "values": ["no", "yes"]},
+    {"id": "append_iso", "type": "limited", "values": ["no", "yes"]}
+  ],
+  "spec_pieces": [
+    {
+      "id": "tr35-numbers.md#Number_Elements",
+      "input_sets": [],
+      "behaviours": []
+    },
+    {
+      "id": "tr35-numbers.md#otherNumberingSystems",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_nu"],
+      "behaviours": [
+        {
+          "id": "otherNumberingSystems__finance_default_use",
+          "behaviour": "The finance numbering system of a locale is the one for financial quantities.",
+          "quote": "Defines the numbering system used for financial quantities.",
+          "status": "needs_review",
+          "reason": "It is not clear whether a currency amount is a financial quantity that uses this numbering system without the keyword nu=finance. #defaultNumberingSystem says that the default numbering system is used for numeric quantities, and the examples of this piece select finance only through the keyword.",
+          "test_inputs": []
+        },
+        {
+          "id": "otherNumberingSystems__finance_keyword",
+          "behaviour": "With the keyword nu=finance, the amount is shown in the finance numbering system of the locale.",
+          "quote": "To select Chinese language using the appropriate financial numerals, use locale ID: \"zh-u-nu-finance\".",
+          "status": "needs_review",
+          "reason": "The only finance numbering systems in CLDR are algorithmic: hansfin in zh, hantfin in zh_Hant, yue and yue_Hans, jpanfin in ja (numberingSystems.xml). The spec does not say how a currency pattern, its separators and its fraction digits are used with an algorithmic numbering system, so the result for CNY in zh with nu=finance cannot be derived.",
+          "test_inputs": []
+        },
+        {
+          "id": "otherNumberingSystems__finance_fallback",
+          "behaviour": "If the locale has no finance numbering system, nu=finance gives the default numbering system of the locale.",
+          "quote": "If the financial numbering system is not specified, applications should use the default numbering system as a fallback.",
+          "status": "testable",
+          "reason": "ar_EG and hi have no finance element (only zh, zh_Hant, yue, yue_Hans and ja have one). ar_EG has the default numbering system arab, so a fallback to latn gives other digits. hi has the default latn and native deva, so a fallback to native gives other digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ar_EG", "currency": "EGP", "format_length": "standard", "number": "1234.5", "locale_keyword_nu": "finance"},
+            {"currency_display": "symbol", "locale": "hi", "currency": "INR", "format_length": "standard", "number": "1234.5", "locale_keyword_nu": "finance"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Number_Symbols",
+      "input_sets": [],
+      "behaviours": []
+    },
+    {
+      "id": "tr35-numbers.md#plussign",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf", "explicit_plus"],
+      "behaviours": [
+        {
+          "id": "plussign__explicit_plus",
+          "behaviour": "When an explicit plus sign is asked for, a positive amount shows the plusSign symbol of the locale.",
+          "quote": "It can be used to produce modified patterns, so that 3.12 is formatted as \"+3.12\", for example.",
+          "status": "testable",
+          "reason": "en has the plusSign '+'. ar has the plusSign [U+200E]+ (two characters), so a fixed ASCII plus sign gives another output.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "3.12", "locale_keyword_cf": "none", "explicit_plus": "yes"},
+            {"currency_display": "symbol", "locale": "ar", "currency": "EGP", "format_length": "standard", "number": "3.12", "locale_keyword_cf": "none", "explicit_plus": "yes"}
+          ]
+        },
+        {
+          "id": "plussign__accounting_pattern",
+          "behaviour": "An accounting pattern need not contain the minus sign.",
+          "quote": "The standard number patterns (except for type=\"accounting\") will contain the minusSign, explicitly or implicitly.",
+          "status": "needs_review",
+          "reason": "The en accounting pattern '¤#,##0.00;(¤#,##0.00)' has no minus sign. The text does not say what an explicit plus sign gives with such a pattern: no plus sign (step 3 of #Explicit_Plus points that way), or a plus sign at some place.",
+          "test_inputs": []
+        },
+        {
+          "id": "plussign__minus_position",
+          "behaviour": "The plus sign is written where the pattern has the minus sign.",
+          "quote": "In the explicit pattern, the value of the plusSign can be substituted for the value of the minusSign to produce a pattern that has an explicit plus sign.",
+          "status": "testable",
+          "reason": "de_CH has the standard pattern '¤[U+00A0]#,##0.00;¤-#,##0.00': the minus sign is between the symbol and the number, and the negative subpattern has no space. A plus sign put in front of the positive pattern gives another output.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de_CH", "currency": "CHF", "format_length": "standard", "number": "3.12", "locale_keyword_cf": "none", "explicit_plus": "yes"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#currencydecimal",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "currencydecimal__locale_override",
+          "behaviour": "If the locale has currencyDecimal, currency formatting uses it as the decimal separator.",
+          "quote": "If specified, then for currency formatting/parsing this is used as the decimal separator instead of using the regular decimal separator",
+          "status": "testable",
+          "reason": "In fr_CH, currencyDecimal is '.' and the regular decimal separator is ',' (from fr). fr_CH and de_AT are the only locales with a currency separator in their symbols. The short pattern '0[U+00A0]M[U+00A0]¤' and the display names of CHF come from fr.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr_CH", "currency": "CHF", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbol", "locale": "fr_CH", "currency": "CHF", "format_length": "short", "number": "1200000"},
+            {"currency_display": "name", "locale": "fr_CH", "currency": "CHF", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "currencydecimal__regular_fallback",
+          "behaviour": "If the locale has no currencyDecimal, currency formatting uses the regular decimal separator.",
+          "quote": "otherwise, the regular decimal separator is used",
+          "status": "testable",
+          "reason": "de has no currencyDecimal, and its regular decimal separator is ','.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "currencydecimal__parsing",
+          "behaviour": "If the locale has currencyDecimal, currency parsing uses it as the decimal separator.",
+          "quote": "for currency formatting/parsing this is used as the decimal separator",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#currencygroup",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "currencygroup__locale_override",
+          "behaviour": "If the locale has currencyGroup, currency formatting uses it as the group separator.",
+          "quote": "If specified, then for currency formatting/parsing this is used as the group separator instead of using the regular group separator",
+          "status": "testable",
+          "reason": "In de_AT, currencyGroup is '.' and the regular group separator is [U+00A0] (draft contributed). With the short length, de has the pattern 0 for type 10000, so 12000 is formatted with the normal pattern and its group separator.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de_AT", "currency": "EUR", "format_length": "standard", "number": "1234567.89"},
+            {"currency_display": "symbol", "locale": "de_AT", "currency": "EUR", "format_length": "short", "number": "12000"}
+          ]
+        },
+        {
+          "id": "currencygroup__regular_fallback",
+          "behaviour": "If the locale has no currencyGroup, currency formatting uses the regular group separator.",
+          "quote": "otherwise, the regular group separator is used",
+          "status": "testable",
+          "reason": "de has no currencyGroup, and its regular group separator is '.'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "1234567.89"}
+          ]
+        },
+        {
+          "id": "currencygroup__parsing",
+          "behaviour": "If the locale has currencyGroup, currency parsing uses it as the group separator.",
+          "quote": "for currency formatting/parsing this is used as the group separator",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "currencygroup__display_name",
+          "behaviour": "currencyGroup is also used when the amount is shown with the display name of the currency.",
+          "quote": "If specified, then for currency formatting/parsing this is used as the group separator",
+          "status": "needs_review",
+          "reason": "This piece says 'for currency formatting', but step 5 of #formatting-currency-display-names-unitpattern names only the currencyDecimal symbol for the display name format. It is unclear which group separator 1234567.89 EUR gets in de_AT with the display name.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Compact_Number_Formats",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "precision"],
+      "behaviours": [
+        {
+          "id": "Compact_Number_Formats__ranges",
+          "behaviour": "Compact currency formats can be used with ranges of numbers.",
+          "quote": "They can also be used with ranges of numbers, resulting in formatting strings like “$10K” or “$3–7M”.",
+          "status": "needs_review",
+          "reason": "“$3–7M” contradicts #Collapsing_Number_Ranges, which says never to collapse compact notation and to collapse a token only if it is longer than one code point (“$3–$5”). A range is also more than one currency amount.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__same_zeros",
+          "behaviour": "All patterns of one type have the same number of zeros.",
+          "quote": "All of the pattern elements with the same type must have the same number of zeros in the pattern element value.",
+          "status": "untestable",
+          "reason": "This is a rule for the data, not for the formatter. The formatted output cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__combining_marks",
+          "behaviour": "A currency symbol that ends with a letter and combining marks counts as ending with a letter.",
+          "quote": "A _letter grapheme cluster_ is a grapheme cluster that starts with a letter and then 0 or more combining marks.",
+          "status": "testable",
+          "reason": "kn has for RON the narrow symbol ಲೀ, a letter (U+0CB2) and a combining mark (U+0CC0, category Mc). kn has for type 10000 the pattern '¤00ಸಾ' and the alphaNextToNumber pattern '¤[U+00A0]00ಸಾ'. A check of the last character alone does not switch the pattern.",
+          "test_inputs": [
+            {"currency_display": "symbolNarrow", "locale": "kn", "currency": "RON", "format_length": "short", "number": "12000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__type_selection",
+          "behaviour": "The compact pattern is the one with the greatest type that is not above the number.",
+          "quote": "Let P be the pattern element with greatest type less than or equal to N, and any count value.",
+          "status": "testable",
+          "reason": "en has the short currency patterns '¤000K' for type 100000 and '¤0M' for type 1000000. A lower type for 1200000 gives thousands; a higher type for 120000 gives millions.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "120000", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "1200000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__explicit_zero",
+          "behaviour": "If the value of that pattern is 0, the amount is formatted without compact notation.",
+          "quote": "If the element value of P is \"0\", then use the corresponding non-compact number formatting instead, and skip the rest of these steps — but adjust the precision as described below.",
+          "status": "testable",
+          "reason": "ja has <pattern type=\"1000\" count=\"other\">0</pattern> in its short currency formats, where root has '¤[U+00A0]0K' for the same type. JPY has 0 fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ja", "currency": "JPY", "format_length": "short", "number": "1200", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__letter_left",
+          "behaviour": "If ¤ is directly before the digits of the compact pattern and the currency symbol ends with a letter, the alphaNextToNumber pattern is used.",
+          "quote": "If ¤ is immediately to the left of a 0 and the currency string ends with a _letter grapheme cluster_ (eg, \"$CA\"),",
+          "status": "testable",
+          "reason": "en has '¤000K' for type 100000 and the alphaNextToNumber pattern '¤[U+00A0]000K'. In en the symbol of XAF is FCFA, which ends with a letter, and the symbol of USD is $, which does not; the ISO code USD ends with a letter. The XAF input is the worked example of the spec (N = 123456, three significant digits) with a real symbol.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "XAF", "format_length": "short", "number": "123456", "precision": "significant:3-3"},
+            {"currency_display": "code", "locale": "en", "currency": "USD", "format_length": "short", "number": "120000", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "120000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__letter_right",
+          "behaviour": "If ¤ is after the digits of the compact pattern and the currency symbol starts with a letter, the alphaNextToNumber pattern is used.",
+          "quote": "or to the right and the currency starts with a letter (eg, \"CA$\"),",
+          "status": "testable",
+          "reason": "km has for type 10000 the pattern '00[U+00A0]ពាន់¤' and the alphaNextToNumber pattern '00[U+00A0]ពាន់[U+00A0]¤'. km shows CHF with the symbol CHF from root, which starts with a letter; its symbol of KHR is ៛ (category Sc).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "km", "currency": "CHF", "format_length": "short", "number": "12000", "precision": "default"},
+            {"currency_display": "symbol", "locale": "km", "currency": "KHR", "format_length": "short", "number": "12000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__no_alt_pattern",
+          "behaviour": "If the locale has no alphaNextToNumber pattern for that type, the pattern is kept.",
+          "quote": "then switch to the `alt=alphaNextToNumber` pattern, if there is one.",
+          "status": "testable",
+          "reason": "id has for type 10000 the pattern '¤00[U+00A0]rb'; its alphaNextToNumber element holds only the inheritance marker, and root has no alphaNextToNumber pattern in its short currency formats. In id the symbol of IDR is Rp, which ends with a letter.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "id", "currency": "IDR", "format_length": "short", "number": "12000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__divisor",
+          "behaviour": "The number is divided by the type without its last Z zeros, where Z is the number of zeros in the pattern less one.",
+          "quote": "Let T be the numeric value of the `type` attribute value, after removing the final Z zeros.",
+          "status": "testable",
+          "reason": "en has '¤0K' for type 1000, '¤00K' for 10000 and '¤000K' for 100000 (one, two and three zeros). ja has '¤0000万' for type 10000000 (four zeros).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "1200", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "12000", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "120000", "precision": "default"},
+            {"currency_display": "symbol", "locale": "ja", "currency": "JPY", "format_length": "short", "number": "12000000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__plural_pattern",
+          "behaviour": "Among the patterns of that type, the one whose count is the plural category of the number is used.",
+          "quote": "Determine the plural category of N, based on the numeric precision settings (the min/max number of significant or fraction digits), and switch  the value of V if necessary.",
+          "status": "needs_review",
+          "reason": "The step says 'the plural category of N', but its example takes the category of 123.456, which is N divided by T, and #Operands computes the operands of a compact number such as 3c3 from 3000. In ar the short currency patterns of type 1000 differ: count few is '[U+200F]0[U+00A0]آلاف[U+00A0]¤' and count other is '[U+200F]0[U+00A0]ألف[U+00A0]¤'. For 3000 EGP in ar the category is few if it is taken from 3, and other if it is taken from 3000.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__substitution",
+          "behaviour": "The formatted number takes the place of the zeros; the rest of the pattern is kept.",
+          "quote": "Let V' be the same as V, but replacing that sequence of zeros by \"{0}\".",
+          "status": "testable",
+          "reason": "pl has for type 10000 the short currency pattern '00[U+00A0]tys'.'[U+00A0]¤': text and spaces follow the number.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pl", "currency": "PLN", "format_length": "short", "number": "12000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__precision_significant",
+          "behaviour": "The divided number is formatted with the precision settings of the call.",
+          "quote": "Let F be N' formatted according to V' and the numeric precision settings.",
+          "status": "testable",
+          "reason": "en has '¤000K' for type 100000. With four significant digits 123456 USD keeps one fraction digit, which no default precision gives.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "123456", "precision": "significant:4-4"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__precision_fraction",
+          "behaviour": "With one fraction digit as precision, the divided number keeps one fraction digit.",
+          "quote": "F = \"$CA 123.4K\" // where the precision is min = max = 1 fraction digit",
+          "status": "needs_review",
+          "reason": "The example gives 123.4K for 123.456 with one fraction digit, but rounding 123.456 to one fraction digit gives 123.5 (half-even, #Rounding). It is unclear whether the example is wrong or the digits are cut off.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__missing_type",
+          "behaviour": "A type that the data does not supply counts as the pattern 0.",
+          "quote": "The default pattern for any type that is not supplied is the special value “0”, as in the following.",
+          "status": "testable",
+          "reason": "en and root have no short currency pattern for a type below 1000.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "990", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__child_zero",
+          "behaviour": "A pattern 0 in a locale takes the place of the compact pattern that a parent locale has for that type.",
+          "quote": "The value “0” must be used when a child locale overrides a parent locale to drop the compact pattern for that type and use the default pattern.",
+          "status": "testable",
+          "reason": "root has '¤[U+00A0]0K' for type 1000, and de has 0 for the types 1000, 10000 and 100000, so 1200 EUR in de must not use the root pattern.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "short", "number": "1200", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__zero_normal_pattern",
+          "behaviour": "For the pattern 0, the amount is formatted with the standard currency pattern of the locale and its group separators.",
+          "quote": "then the normal number format pattern for that sort of object is supplied — either `<decimalFormat>` or `<currencyFormat type=\"standard\">` — with the normal formatting for the locale (such as the grouping separators)",
+          "status": "testable",
+          "reason": "de has the pattern 0 for type 10000, the standard currency pattern '#,##0.00[U+00A0]¤' and the group separator '.'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "short", "number": "12000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__zero_significant_digits",
+          "behaviour": "For the pattern 0, fewer significant digits are shown by default.",
+          "quote": "for the “0” case by default the significant digits are adjusted for consistency, typically to 2 or 3 digits",
+          "status": "needs_review",
+          "reason": "'typically to 2 or 3 digits' does not say how many significant digits apply. For 12345 EUR in de (pattern 0 for type 10000) the result is 12.000 € with two digits and 12.300 € with three.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__zero_no_fraction",
+          "behaviour": "For the pattern 0, no fraction digits are shown by default.",
+          "quote": "the maximum fractional digits are set to 0 (for both currencies and plain decimal). Thus the output would be $12, not $12.01.",
+          "status": "testable",
+          "reason": "en has no short currency pattern for a type below 1000, and USD has 2 fraction digits in the normal format.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "12.01", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__normal_decimal",
+          "behaviour": "The divided number is written with the normal number symbols of the locale.",
+          "quote": "The result is formatted according to the normal decimal pattern.",
+          "status": "testable",
+          "reason": "de has the decimal separator ',' and the short currency pattern '0[U+00A0]Mio'.'[U+00A0]¤' for type 1000000.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "short", "number": "1200000", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Compact_Number_Formats__default_precision",
+          "behaviour": "Without precision settings, the divided number is rounded to a default precision.",
+          "quote": "With no fractional digits, that yields \"12 K\".",
+          "status": "needs_review",
+          "reason": "The spec does not give the default precision of a compact number. Its examples show 12 K for 12345 ('with no fractional digits') and 1.2 K for 1200. The test inputs of this piece with default precision use numbers that need no rounding, such as 1200, 12000 and 120000.",
+          "test_inputs": []
+        },
+        {
+          "id": "Compact_Number_Formats__width_goal",
+          "behaviour": "A short currency format is at most about 8 em wide.",
+          "quote": "The short currency format will include currency symbols, and should ideally be no more than 8 em in width.",
+          "status": "untestable",
+          "reason": "This is a goal for the data, in units of rendered width. The formatted string cannot show it.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Currency_Formats",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "Currency_Formats__pattern_source",
+          "behaviour": "A currency amount is formatted with the currency pattern of the locale.",
+          "quote": "Patterns for use with currency formatting:",
+          "status": "testable",
+          "reason": "en has the standard currency pattern '¤#,##0.00' and de has '#,##0.00[U+00A0]¤'. ml has the currency pattern '¤#,##0.00' but the decimal pattern '#,##,##0.###', so the grouping shows which pattern is used.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1234.5"},
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "1234.5"},
+            {"currency_display": "symbol", "locale": "ml", "currency": "INR", "format_length": "standard", "number": "1234567.5"}
+          ]
+        },
+        {
+          "id": "Currency_Formats__length_types",
+          "behaviour": "A currency format length can be full, long, medium or short.",
+          "quote": "<!ATTLIST currencyFormatLength type ( full | long | medium | short ) #IMPLIED >",
+          "status": "untestable",
+          "reason": "CLDR has currencyFormatLength elements only without a type (1385) and with type short (576). No data uses full, long or medium.",
+          "test_inputs": []
+        },
+        {
+          "id": "Currency_Formats__type_default",
+          "behaviour": "A currencyFormat element without a type has the type standard.",
+          "quote": "<!ATTLIST currencyFormat type NMTOKEN \"standard\" >",
+          "status": "untestable",
+          "reason": "Every currencyFormat element in CLDR has a type attribute, standard or accounting. No data uses the default.",
+          "test_inputs": []
+        },
+        {
+          "id": "Currency_Formats__preferred_placement",
+          "behaviour": "The alphaNextToNumber pattern variant is used to place the currency symbol, in preference to currencySpacing.",
+          "quote": "the preferred approach to controlling placement of the currency symbol is use of the `alt=\"alphaNextToNumber\"` variant for `currencyFormat` `pattern`s",
+          "status": "needs_review",
+          "reason": "The text does not say whether an implementation that uses the alphaNextToNumber variant must also apply currencySpacing. The two differ when the symbol ends with a character that is not a letter, a symbol or a separator. For XCG in en (symbol 'Cg.' from root, pattern '¤#,##0.00') the variant rule gives Cg.12.50, and currencySpacing gives Cg.[U+00A0]12.50.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#standard-and-accounting-currency-format-types",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf"],
+      "behaviours": [
+        {
+          "id": "standard-and-accounting-currency-format-types__standard_negative",
+          "behaviour": "In the standard format, a negative amount is shown with the minus sign.",
+          "quote": "In addition to a standard currency format, in which negative currency amounts might typically be displayed as something like “-$3.27”",
+          "status": "testable",
+          "reason": "en has the standard pattern '¤#,##0.00' without a negative subpattern, and en_US inherits it.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "none"}
+          ]
+        },
+        {
+          "id": "standard-and-accounting-currency-format-types__accounting_form",
+          "behaviour": "If the accounting form is selected, the accounting pattern of the locale is used.",
+          "quote": "locales may provide an \"accounting\" form, in which for \"en_US\" the same example would appear as “($3.27)”",
+          "status": "testable",
+          "reason": "en has the accounting pattern '¤#,##0.00;(¤#,##0.00)' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00;(¤[U+00A0]#,##0.00)', used with the ISO code; en_US inherits both. de gives no accounting pattern of its own (the element holds the inheritance marker, and root points the accounting format to the standard one), so parentheses in every locale give another output.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account"},
+            {"currency_display": "code", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account"},
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account"}
+          ]
+        },
+        {
+          "id": "standard-and-accounting-currency-format-types__cf_keyword",
+          "behaviour": "The locale keyword cf selects the form: account for the accounting form, standard for the standard form.",
+          "quote": "The locale keyword \"cf\" can be used to select the standard or accounting form",
+          "status": "testable",
+          "reason": "common/bcp47/currency.xml has the key cf with the types standard and account. en has different standard and accounting patterns, and en_US inherits both.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "standard"},
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account"}
+          ]
+        },
+        {
+          "id": "standard-and-accounting-currency-format-types__short_length",
+          "behaviour": "The accounting form can be used with the short format length.",
+          "quote": "<currencyFormatLength type=\"short\">",
+          "status": "needs_review",
+          "reason": "CLDR has short currency formats only of type standard (576 elements, none of type accounting), as in the example of this piece. The spec does not say which pattern the accounting form uses with the short length, for example for -1200 USD in en; for the pattern 0, #Compact_Number_Formats names the currencyFormat of type standard.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#the-altalphanexttonumber-pattern-variant",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "the-altalphanexttonumber-pattern-variant__letter_next",
+          "behaviour": "If the character of the currency symbol that is closest to the number is a letter, the alphaNextToNumber pattern is used.",
+          "quote": "The `alt=\"alphaNextToNumber\"` pattern, if available, should be used instead of the standard pattern when the currency symbol character closest to the numeric value has Unicode General Category L (letter).",
+          "status": "testable",
+          "reason": "en has the standard pattern '¤#,##0.00' and the alphaNextToNumber pattern '¤[U+00A0]#,##0.00'; in en the symbol of XAF is FCFA, and the ISO code USD also ends with a letter. km has '#,##0.00¤' and '#,##0.00[U+00A0]¤', where the first character of the symbol is the closest one; km shows CHF with the symbol CHF from root.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "XAF", "format_length": "standard", "number": "1234"},
+            {"currency_display": "code", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbol", "locale": "km", "currency": "CHF", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "the-altalphanexttonumber-pattern-variant__other_character",
+          "behaviour": "If that character is not a letter, the standard pattern is used.",
+          "quote": "when the currency symbol character closest to the numeric value has Unicode General Category L (letter)",
+          "status": "testable",
+          "reason": "In en the symbol of USD is $, and the symbol of CAD is CA$: it has letters, but the character closest to the number is $ (category Sc). In km the symbol of KHR is ៛ (category Sc).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbol", "locale": "km", "currency": "KHR", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "the-altalphanexttonumber-pattern-variant__mark_after_letter",
+          "behaviour": "A symbol whose closest character is a combining mark after a letter does not count as a letter.",
+          "quote": "has Unicode General Category L (letter)",
+          "status": "needs_review",
+          "reason": "kn has for RON the narrow symbol ಲೀ, a letter (U+0CB2) and a combining mark (U+0CC0, category Mc). By this piece the closest character is not a letter, so the pattern without a space is used; step 4 of #Compact_Number_Formats counts a letter with combining marks as a letter. It is unclear whether the two rules are meant to differ. In kn the accounting patterns '¤#,##0.00;(¤#,##0.00)' and '¤[U+00A0]#,##0.00;(¤[U+00A0]#,##0.00)' show the difference.",
+          "test_inputs": []
+        },
+        {
+          "id": "the-altalphanexttonumber-pattern-variant__not_available",
+          "behaviour": "If the locale has no alphaNextToNumber pattern, the standard pattern is used.",
+          "quote": "The `alt=\"alphaNextToNumber\"` pattern, if available, should be used instead of the standard pattern",
+          "status": "needs_review",
+          "reason": "It is unclear when the variant counts as available. ja has its own standard pattern '¤#,##0.00' and no variant; root has the variant '¤[U+00A0]#,##0.00'. By tr35.md (Lateral Inheritance: alt falls back to no alt in the same locale before the parent) 12.5 CHF in ja uses the ja pattern without a space; by plain parent inheritance it uses the root variant with a space.",
+          "test_inputs": []
+        },
+        {
+          "id": "the-altalphanexttonumber-pattern-variant__locale_data",
+          "behaviour": "The space between symbol and number, if any, comes from the alphaNextToNumber pattern of the locale.",
+          "quote": "the alphaNextToNumber variant adds a non-breaking space if appropriate for the locale",
+          "status": "testable",
+          "reason": "en_ZA has the alphaNextToNumber pattern '¤#,##0.00', without a space, where en has '¤[U+00A0]#,##0.00'. In en_ZA the symbol of ZAR is R. A space that is always added next to a letter gives another output.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_ZA", "currency": "ZAR", "format_length": "standard", "number": "12.5"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#the-altnocurrency-pattern-variant",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf"],
+      "behaviours": [
+        {
+          "id": "the-altnocurrency-pattern-variant__no_symbol",
+          "behaviour": "When the amount is wanted without the currency symbol, the noCurrency pattern is used.",
+          "quote": "The `alt=\"noCurrency\"` pattern can be used when a currency-style format is desired but without the currency symbol.",
+          "status": "testable",
+          "reason": "en has the noCurrency pattern '#,##0.00'; USD has 2 fraction digits and JPY 0, which a currency-style format keeps. ta takes the standard pattern '¤[U+00A0]#,##0.00' and the noCurrency pattern '#,##0.00' from root, while its decimal pattern is '#,##,##0.###': a symbol that is only removed leaves a space, and the decimal format gives another grouping. fr has the accounting noCurrency pattern '#,##0.00;(#,##0.00)' next to '#,##0.00[U+00A0]¤;(#,##0.00[U+00A0]¤)'.",
+          "test_inputs": [
+            {"currency_display": "noCurrency", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1234.5", "locale_keyword_cf": "none"},
+            {"currency_display": "noCurrency", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1234.56", "locale_keyword_cf": "none"},
+            {"currency_display": "noCurrency", "locale": "ta", "currency": "INR", "format_length": "standard", "number": "1234567.5", "locale_keyword_cf": "none"},
+            {"currency_display": "noCurrency", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "-1234.5", "locale_keyword_cf": "account"}
+          ]
+        },
+        {
+          "id": "the-altnocurrency-pattern-variant__separators",
+          "behaviour": "A noCurrency pattern uses the currency separators of the locale.",
+          "quote": "when a currency-style format is desired but without the currency symbol",
+          "status": "needs_review",
+          "reason": "It is unclear whether currencyDecimal and currencyGroup apply to a noCurrency pattern. #currencydecimal says they are used for currency formatting, but the ¤ row of #Number_Pattern_Character_Definitions ties them to a ¤ in the pattern ('If present in a pattern'), and a noCurrency pattern has none. For 12.5 CHF in fr_CH (currencyDecimal '.', decimal ',') the two readings differ.",
+          "test_inputs": []
+        },
+        {
+          "id": "the-altnocurrency-pattern-variant__own_pattern",
+          "behaviour": "The noCurrency pattern of a parent locale is used if the locale has none of its own.",
+          "quote": "The `alt=\"noCurrency\"` pattern can be used",
+          "status": "needs_review",
+          "reason": "ja has its own standard pattern '¤#,##0.00' and no noCurrency pattern; root has '#,##0.00'. By tr35.md (Lateral Inheritance: alt falls back to no alt in the same locale before the parent) the noCurrency pattern of ja is '¤#,##0.00', which still has the symbol; by plain parent inheritance it is the root pattern. The same holds for the standard noCurrency pattern of fr and de, which hold only the inheritance marker.",
+          "test_inputs": []
+        },
+        {
+          "id": "the-altnocurrency-pattern-variant__compact_fallback",
+          "behaviour": "With the short length, the short decimal format is used if the locale has no short noCurrency pattern.",
+          "quote": "the compact decimal format (`<decimalFormatLength type=\"short\">`) should be used if no `alt=\"noCurrency\"` pattern is present",
+          "status": "testable",
+          "reason": "No short currency format in CLDR has a noCurrency pattern. fr has for type 10000 the short decimal pattern '00[U+00A0]k' and the short currency pattern '00[U+00A0]k[U+00A0]¤': a symbol that is only removed leaves a space at the end.",
+          "test_inputs": [
+            {"currency_display": "noCurrency", "locale": "fr", "currency": "EUR", "format_length": "short", "number": "12000", "locale_keyword_cf": "none"}
+          ]
+        },
+        {
+          "id": "the-altnocurrency-pattern-variant__compact_pattern",
+          "behaviour": "With the short length, a short noCurrency pattern is used if the locale has one.",
+          "quote": "(so the `alt=\"noCurrency\"` pattern is typically not needed for compact currency formats)",
+          "status": "untestable",
+          "reason": "No short currency format in CLDR has a noCurrency pattern (the short formats have only patterns without alt and alphaNextToNumber patterns).",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#combining-currency-symbols-and-iso-codes-currencypatternappendiso",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "append_iso"],
+      "behaviours": [
+        {
+          "id": "combining-currency-symbols-and-iso-codes-currencypatternappendiso__append_pattern",
+          "behaviour": "When the ISO code is added to a symbol format, the formatted amount takes the place of {0} and the ISO code the place of ¤¤ in the currencyPatternAppendISO pattern of the locale.",
+          "quote": "The `currencyPatternAppendISO` element provides a pattern that can be used to combine currency format that uses a currency symbol (¤ or ¤¤¤¤¤) with the ISO 4217 3-letter code for the same currency (¤¤), to produce a result such as “$1,432.00 USD”.",
+          "status": "testable",
+          "reason": "en takes '{0}[U+00A0]¤¤' from root. hi has '¤¤ {0}', with the code first; its symbol of USD is $. For the narrow symbol, root has CA$ and the narrow symbol $ for CAD, and de has no CAD symbol of its own.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1432", "append_iso": "yes"},
+            {"currency_display": "symbol", "locale": "hi", "currency": "USD", "format_length": "standard", "number": "1432", "append_iso": "yes"},
+            {"currency_display": "symbolNarrow", "locale": "de", "currency": "CAD", "format_length": "standard", "number": "1432", "append_iso": "yes"}
+          ]
+        },
+        {
+          "id": "combining-currency-symbols-and-iso-codes-currencypatternappendiso__narrow_condition",
+          "behaviour": "The ISO code is added only if the symbol is the narrow symbol or equal to it.",
+          "quote": "The currency symbol being used is the narrow symbol (¤¤¤¤¤) or has the same value as the narrow symbol, and",
+          "status": "needs_review",
+          "reason": "The text says that the combined format is 'only recommended' in this case. It does not say whether a formatter that is asked for it must leave the ISO code out otherwise, for example for the symbol CA$ of CAD in de, where the narrow symbol is $.",
+          "test_inputs": []
+        },
+        {
+          "id": "combining-currency-symbols-and-iso-codes-currencypatternappendiso__code_condition",
+          "behaviour": "The ISO code is added only if the symbol differs from the ISO code.",
+          "quote": "The currency symbol does not have the same value as the ISO 4217 3-letter code.",
+          "status": "needs_review",
+          "reason": "The text says that the combined format is 'only recommended' in this case. It does not say whether a formatter that is asked for it must leave the ISO code out otherwise, for example for CHF in de, where the symbol from root is CHF and the result would be 12,50 CHF CHF.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Number_Patterns",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "Number_Patterns__decimal_point",
+          "behaviour": "The decimal separator of the locale is written where the pattern has '.'.",
+          "quote": "The \".\" shows where the decimal point should go.",
+          "status": "testable",
+          "reason": "fr has the currency pattern '#,##0.00[U+00A0]¤' and the decimal separator ','. The input is the example of the spec (1234.567 in French).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "1234.567"}
+          ]
+        },
+        {
+          "id": "Number_Patterns__thousands_separator",
+          "behaviour": "The group separator of the locale is written where the pattern has ','.",
+          "quote": "The \",\" shows where the thousands separator should go.",
+          "status": "testable",
+          "reason": "fr has the currency pattern '#,##0.00[U+00A0]¤' and the group separator [U+202F].",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "1234.567"}
+          ]
+        },
+        {
+          "id": "Number_Patterns__zero_padding",
+          "behaviour": "A 0 in the pattern always gives a digit: a zero of the numbering system of the locale if the number has no digit there.",
+          "quote": "A \"0\" indicates zero-padding: if the number is too short, a zero (in the locale's numeric set) will go there.",
+          "status": "testable",
+          "reason": "The fr pattern '#,##0.00[U+00A0]¤' has one 0 before the decimal point and two after it. ar_EG has the default numbering system arab, whose zero is U+0660.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "0.5"},
+            {"currency_display": "symbol", "locale": "ar_EG", "currency": "EGP", "format_length": "standard", "number": "0.5"}
+          ]
+        },
+        {
+          "id": "Number_Patterns__no_padding",
+          "behaviour": "A # in the pattern gives nothing if the number has no digit there.",
+          "quote": "A \"#\" indicates no padding: if the number is too short, nothing goes there.",
+          "status": "testable",
+          "reason": "The fr pattern '#,##0.00[U+00A0]¤' has three # and a group separator before the 0.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "Number_Patterns__currency_sign",
+          "behaviour": "The currency symbol is written where the pattern has ¤.",
+          "quote": "A \"¤\" shows where the currency sign will go.",
+          "status": "testable",
+          "reason": "en has '¤#,##0.00', with the symbol first. fr has '#,##0.00[U+00A0]¤', with the symbol last.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "EUR", "format_length": "standard", "number": "1234.567"},
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "1234.567"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Number_Pattern_Examples",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf"],
+      "behaviours": [
+        {
+          "id": "Number_Pattern_Examples__integer_digits",
+          "behaviour": "All integer digits of the amount are shown, however few # the pattern has.",
+          "quote": "The number of # placeholder characters before the decimal does not matter, since no limit is placed on the maximum number of digits.",
+          "status": "testable",
+          "reason": "The en pattern '¤#,##0.00' has four digit places before the decimal point; the amount has twelve.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "123456789012.25", "locale_keyword_cf": "none"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Examples__fraction_override",
+          "behaviour": "The number of fraction digits comes from the supplemental data of the currency, not from the pattern.",
+          "quote": "is used to override the number of decimal places — and the rounding — according to the currency that is being formatted",
+          "status": "testable",
+          "reason": "The fr pattern '#,##0.00[U+00A0]¤' has two fraction digits. supplementalData.xml gives JPY 0 digits and TND 3 digits. JPY with 1234.567 in French is the example of the table.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "JPY", "format_length": "standard", "number": "1234.567", "locale_keyword_cf": "none"},
+            {"currency_display": "symbol", "locale": "fr", "currency": "TND", "format_length": "standard", "number": "1234.5678", "locale_keyword_cf": "none"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Examples__rounding_override",
+          "behaviour": "The rounding increment comes from the supplemental data of the currency, not from the pattern.",
+          "quote": "— and the rounding —",
+          "status": "untestable",
+          "reason": "Every info element in supplementalData.xml has rounding=\"0\", and no currency pattern in CLDR has a rounding increment, so no data shows it today. (Cash rounding has data; see #currency-fraction-digits-and-rounding-fractions.)",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Examples__bidi_marks",
+          "behaviour": "Bidirectional format characters in a pattern are written to the output.",
+          "quote": "number patterns may contain (invisible) bidirectional text format characters such as LRM, RLM, and ALM",
+          "status": "testable",
+          "reason": "The ar standard pattern starts with [U+200F] (RLM). The fa standard pattern '[U+200E]¤#,##0.00' (numbering system arabext) starts with [U+200E] (LRM). The ar accounting pattern '[U+061C]#,##0.00¤;([U+061C]#,##0.00¤)' has [U+061C] (ALM).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ar", "currency": "EGP", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none"},
+            {"currency_display": "symbol", "locale": "fa", "currency": "IRR", "format_length": "standard", "number": "1234", "locale_keyword_cf": "none"},
+            {"currency_display": "symbol", "locale": "ar", "currency": "EGP", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "account"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Examples__lenient_parse",
+          "behaviour": "Parsing with a pattern is lenient and ignores bidirectional format characters.",
+          "quote": "_When parsing using a pattern, a lenient parse should be used; see [Lenient Parsing](tr35.md#Lenient_Parsing)._",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Special_Pattern_Characters",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_nu"],
+      "behaviours": [
+        {
+          "id": "Special_Pattern_Characters__literal_text",
+          "behaviour": "Characters of the pattern that are not special are written unchanged.",
+          "quote": "Many characters in a pattern are taken literally; they are matched during parsing and output unchanged during formatting.",
+          "status": "testable",
+          "reason": "The en short currency pattern '¤00K' for type 10000 has the literal K.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "short", "number": "12000", "locale_keyword_nu": "none"}
+          ]
+        },
+        {
+          "id": "Special_Pattern_Characters__localized_digits",
+          "behaviour": "The digits are those of the numbering system in use.",
+          "quote": "the '#' character is replaced by a localized digit for the chosen numberSystem",
+          "status": "testable",
+          "reason": "ar_EG has the default numbering system arab (digits U+0660 to U+0669). With the keyword nu=latn it uses the digits 0 to 9 and the ar patterns and symbols for latn.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ar_EG", "currency": "EGP", "format_length": "standard", "number": "1234.5", "locale_keyword_nu": "none"},
+            {"currency_display": "symbol", "locale": "ar_EG", "currency": "EGP", "format_length": "standard", "number": "1234.5", "locale_keyword_nu": "latn"}
+          ]
+        },
+        {
+          "id": "Special_Pattern_Characters__quoted_special",
+          "behaviour": "A quoted special character is written as it is, without the quotes.",
+          "quote": "To insert a special character in a pattern as a literal, that is, without any special meaning, the character must be quoted.",
+          "status": "testable",
+          "reason": "The pl short currency pattern '00[U+00A0]tys'.'[U+00A0]¤' for type 10000 has a quoted '.'; the decimal separator of pl is ','.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pl", "currency": "PLN", "format_length": "short", "number": "12000", "locale_keyword_nu": "none"}
+          ]
+        },
+        {
+          "id": "Special_Pattern_Characters__invalid_sequence",
+          "behaviour": "An invalid sequence of ¤ is handled as tr35.md#Invalid_Patterns says.",
+          "quote": "Invalid sequences of special characters (such as “¤¤¤¤¤¤” in current CLDR) should be handled for formatting and parsing as described in [Handling Invalid Patterns](tr35.md#Invalid_Patterns).",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has more than one ¤ in a row, and the pattern is not an input of the call. (tr35.md#Invalid_Patterns gives five ¤ as its example of an invalid length, while this part defines five ¤ as the narrow symbol.)",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Number_Pattern_Character_Definitions",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf", "explicit_plus"],
+      "behaviours": [
+        {
+          "id": "Number_Pattern_Character_Definitions__digit_zero",
+          "behaviour": "A 0 in the pattern stands for a digit that is always shown.",
+          "quote": "| 0 | Number | digit | Digit |",
+          "status": "testable",
+          "reason": "The en pattern '¤#,##0.00' has one 0 before the decimal point and two after it.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "0.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__rounding_digits",
+          "behaviour": "The digits 1 to 9 in a pattern give a rounding increment.",
+          "quote": "| 1-9 | Number | digit | '1' through '9' indicate rounding. |",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has an unquoted digit 1 to 9 (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__significant_digit",
+          "behaviour": "An @ in the pattern stands for a significant digit.",
+          "quote": "| @ | Number | digit | Significant digit |",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has @ (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__optional_digit",
+          "behaviour": "A # in the pattern stands for a digit that is left out when it is a leading zero.",
+          "quote": "| # | Number | digit, _nothing_ | Digit, omitting leading/trailing zeros |",
+          "status": "testable",
+          "reason": "The en pattern '¤#,##0.00' has three # before the 0.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__decimal_separator",
+          "behaviour": "The '.' of the pattern is replaced by the decimal separator, or by the currency decimal separator if the locale has one.",
+          "quote": "| . | Number | decimal, currencyDecimal | Decimal separator or monetary decimal separator |",
+          "status": "testable",
+          "reason": "de has the decimal separator ',' and no currencyDecimal. fr_CH has currencyDecimal '.' and the decimal separator ','.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "fr_CH", "currency": "CHF", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__approximately_sign",
+          "behaviour": "The minus sign of the pattern can be replaced by the approximatelySign.",
+          "quote": "| - | Number | minusSign, plusSign, approximatelySign |",
+          "status": "untestable",
+          "reason": "The approximatelySign belongs to approximate number formatting (#Approximate_Number_Formatting), a part of number range formatting. A call that formats one currency amount has no input for it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__quoted_minus",
+          "behaviour": "A quoted minus sign in a pattern is a literal.",
+          "quote": "the pattern '-'0.0 is not the same as the pattern -0.0. In the former case, the minus sign is a literal.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a quoted minus sign (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__minus_sign",
+          "behaviour": "An unquoted - in the pattern is replaced by the minus sign of the locale.",
+          "quote": "In the latter case, it is a special symbol, which is replaced by the minusSymbol",
+          "status": "testable",
+          "reason": "The ar standard pattern '[U+200F]#,##0.00[U+00A0]¤;[U+200F]-#,##0.00[U+00A0]¤' has an unquoted - in its negative subpattern, and the minusSign of ar is [U+200E]- (two characters).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ar", "currency": "EGP", "format_length": "standard", "number": "-12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__plus_for_minus",
+          "behaviour": "For an explicit plus sign, the minus sign of the pattern is replaced by the plus sign of the locale.",
+          "quote": "and can also be replaced by the plusSymbol for a format like +12% as in [Explicit Plus Signs](#Explicit_Plus)",
+          "status": "testable",
+          "reason": "en has the pattern '¤#,##0.00' (the minus sign is implicit, before the symbol) and the plusSign '+'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "3.12", "locale_keyword_cf": "none", "explicit_plus": "yes"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__group_separator",
+          "behaviour": "The ',' of the pattern is replaced by the group separator, or by the currency group separator if the locale has one.",
+          "quote": "| , | Number | group, currencyGroup | Grouping separator.",
+          "status": "testable",
+          "reason": "en has the group separator ',' and no currencyGroup. de_AT has currencyGroup '.' and the group separator [U+00A0].",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1234567.89", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "de_AT", "currency": "EUR", "format_length": "standard", "number": "1234567.89", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__fraction_grouping",
+          "behaviour": "A grouping separator can be in the fraction part of a pattern.",
+          "quote": "May occur in both the integer part and the fractional part.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a grouping separator in the fraction part (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__grouping_position",
+          "behaviour": "The place of the ',' in the pattern gives the size of the groups.",
+          "quote": "The position determines the grouping.",
+          "status": "testable",
+          "reason": "hi has the currency pattern '¤#,##,##0.00': groups of three and then of two digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "hi", "currency": "INR", "format_length": "standard", "number": "1234567.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__exponent",
+          "behaviour": "An E in the number part of a pattern gives scientific notation.",
+          "quote": "| E | Number | exponential, superscriptingExponent | Separates mantissa and exponent in scientific notation.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has an E followed by a digit (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__literal_e",
+          "behaviour": "An unquoted E in the prefix or suffix of a pattern is a literal.",
+          "quote": "_Need not be quoted in prefix or suffix._",
+          "status": "testable",
+          "reason": "The hu short currency pattern '00[U+00A0]E[U+00A0]¤' for type 10000 has an unquoted E in its suffix (E for ezer, thousand).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "hu", "currency": "HUF", "format_length": "short", "number": "12000", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__plus_character",
+          "behaviour": "A + in a pattern is replaced by the plus sign of the locale.",
+          "quote": "| + | Exponent or Number (for explicit plus) | plusSign | Prefix positive exponents with localized plus sign.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a + character or an exponent (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__subpattern_boundary",
+          "behaviour": "A pattern with ';' has a positive and a negative subpattern; a negative amount uses the negative one.",
+          "quote": "| ; | Subpattern boundary | _syntax_ | Separates positive and negative subpatterns.",
+          "status": "testable",
+          "reason": "de_CH has '¤[U+00A0]#,##0.00;¤-#,##0.00' (minus sign after the symbol, no space). fy has '¤[U+00A0]#,##0.00;¤[U+00A0]#,##0.00-' (minus sign at the end). The en accounting pattern is '¤#,##0.00;(¤#,##0.00)'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de_CH", "currency": "CHF", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "fy", "currency": "EUR", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__implicit_negative",
+          "behaviour": "A pattern without a negative subpattern shows a negative amount with a minus sign in front of the whole positive pattern.",
+          "quote": "When there is no explicit negative subpattern, an implicit negative subpattern is formed from the positive pattern with a prefixed - (ASCII U+002D HYPHEN-MINUS).",
+          "status": "testable",
+          "reason": "en has '¤#,##0.00': the minus sign goes before the symbol. sv has '#,##0.00[U+00A0]¤' and the minusSign U+2212, which takes the place of the ASCII minus sign.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "sv", "currency": "SEK", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__standard_symbol",
+          "behaviour": "One ¤ is replaced by the currency symbol that the locale has for the currency.",
+          "quote": "<td>Standard currency symbol</td>",
+          "status": "testable",
+          "reason": "In en the symbol of CAD is CA$.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "12", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__iso_code",
+          "behaviour": "¤¤ is replaced by the ISO code of the currency, the same in every locale.",
+          "quote": "<td>ISO currency symbol (constant)</td>",
+          "status": "testable",
+          "reason": "en has the symbol CA$ for CAD and fr has $CA; the ISO code is CAD in both.",
+          "test_inputs": [
+            {"currency_display": "code", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "12", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "code", "locale": "fr", "currency": "CAD", "format_length": "standard", "number": "12", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__display_name",
+          "behaviour": "¤¤¤ is replaced by the display name of the currency in the plural form that fits the number.",
+          "quote": "<td>Appropriate currency display name for the currency, based on the plural rules in effect for the locale</td>",
+          "status": "testable",
+          "reason": "en has for CAD the names 'Canadian dollar' (one) and 'Canadian dollars' (other); 5 CAD is the example of the table. en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other); ISK has 0 fraction digits, so 1 is one.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "5", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__narrow_symbol",
+          "behaviour": "¤¤¤¤¤ is replaced by the narrow symbol of the currency.",
+          "quote": "Narrow currency symbol.",
+          "status": "testable",
+          "reason": "root has for CAD the symbol CA$ and the narrow symbol $, and de has no CAD symbol of its own. ja has for CNY the symbol 元 and the narrow symbol ￥ in the same file.",
+          "test_inputs": [
+            {"currency_display": "symbolNarrow", "locale": "de", "currency": "CAD", "format_length": "standard", "number": "12", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbolNarrow", "locale": "ja", "currency": "CNY", "format_length": "standard", "number": "12", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__other_lengths",
+          "behaviour": "A ¤ sequence of another length is invalid.",
+          "quote": "<td>_Invalid in current CLDR. Reserved for future specification_</td>",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has more than one ¤ in a row, and the pattern is not an input of the call.",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__monetary_separators",
+          "behaviour": "A pattern with ¤ uses the currency decimal and group separators of the locale, if it has them.",
+          "quote": "If present in a pattern, the monetary decimal separator and grouping separators (if available) are used instead of the numeric ones.",
+          "status": "testable",
+          "reason": "fr_CH has currencyDecimal '.' (decimal ','). de_AT has currencyGroup '.' (group [U+00A0]).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr_CH", "currency": "CHF", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "de_AT", "currency": "EUR", "format_length": "standard", "number": "1234567.89", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__sequence_fallback",
+          "behaviour": "If the locale has no data for a ¤ sequence, the symbol or the ISO code is shown instead.",
+          "quote": "If data is unavailable for a given sequence in a given locale, the display may fall back to ¤ or ¤¤.",
+          "status": "testable",
+          "reason": "XAF has the symbol FCFA in en and root, and no narrow symbol in any locale of the chain. VED has no symbol in de or root. The text says 'may'; #Currencies gives the same fallback as a rule.",
+          "test_inputs": [
+            {"currency_display": "symbolNarrow", "locale": "en", "currency": "XAF", "format_length": "standard", "number": "1234", "locale_keyword_cf": "none", "explicit_plus": "no"},
+            {"currency_display": "symbol", "locale": "de", "currency": "VED", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__pad_escape",
+          "behaviour": "A * in a pattern starts padding.",
+          "quote": "| * | Prefix or suffix boundary | _padding character specified in API_ | Pad escape, precedes pad character |",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has * (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__quote",
+          "behaviour": "Single quotes make special characters in a prefix or suffix literal.",
+          "quote": "Used to quote special characters in a prefix or suffix",
+          "status": "testable",
+          "reason": "The pl short currency pattern '00[U+00A0]tys'.'[U+00A0]¤' for type 10000 has a quoted '.' in its suffix.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pl", "currency": "PLN", "format_length": "short", "number": "12000", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__double_quote",
+          "behaviour": "Two single quotes in a row give one single quote.",
+          "quote": "To create a single quote itself, use two in a row",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has two single quotes in a row (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__negative_as_is",
+          "behaviour": "No minus sign is added to an explicit negative subpattern.",
+          "quote": "Note that if a negative subpattern is used as-is: a minus sign is _not_ added",
+          "status": "testable",
+          "reason": "The en accounting pattern '¤#,##0.00;(¤#,##0.00)' has parentheses and no minus sign in its negative subpattern.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__trailing_semicolon",
+          "behaviour": "A semicolon at the end of a pattern is ignored.",
+          "quote": "Trailing semicolons are ignored, eg \"0.00;\" = \"0.00\".",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a semicolon at its end (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__whitespace_kept",
+          "behaviour": "Whitespace in a pattern is written to the output.",
+          "quote": "Whitespace is not ignored, including those around semicolons",
+          "status": "testable",
+          "reason": "The fr pattern '#,##0.00[U+00A0]¤' has [U+00A0] before ¤. No currency pattern in CLDR has whitespace next to a semicolon, and none has U+0020.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "fr", "currency": "EUR", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__negative_affixes_only",
+          "behaviour": "Only the prefix and suffix of a negative subpattern are used; its number part is ignored.",
+          "quote": "If there is an explicit negative subpattern, it serves only to specify the negative prefix and suffix; the number of digits, minimal digits, and other characteristics are ignored in the negative subpattern.",
+          "status": "untestable",
+          "reason": "In every CLDR currency pattern with a negative subpattern, the number part is the same in both subpatterns, so no data shows the difference.",
+          "test_inputs": []
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__placement_before",
+          "behaviour": "The currency symbol can be before the number.",
+          "quote": "The currency symbol placeholder may occur before the first digit",
+          "status": "testable",
+          "reason": "en has '¤#,##0.00'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__placement_after",
+          "behaviour": "The currency symbol can be after the number.",
+          "quote": "after the last digit symbol",
+          "status": "testable",
+          "reason": "de has '#,##0.00[U+00A0]¤'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "explicit_plus": "no"}
+          ]
+        },
+        {
+          "id": "Number_Pattern_Character_Definitions__placement_decimal",
+          "behaviour": "The currency symbol can be in the place of the decimal separator.",
+          "quote": "or where the decimal symbol would otherwise be placed (for formats such as \"12€50\", as in \"12€50 pour une omelette\")",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has ¤ between its digits. (pt_CV and kea for CVE and pt_PT for PTE get a similar result in another way: a currency-specific decimal separator '$' and the symbol [U+200B].)",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Sample_Patterns_and_Results",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "precision"],
+      "behaviours": [
+        {
+          "id": "Sample_Patterns_and_Results__symbol_values",
+          "behaviour": "A number symbol of the locale is written as it is, also if it has more than one character.",
+          "quote": "The prefixes, suffixes, and various symbols used for infinity, digits, thousands separators, decimal separators, and so on may be set to arbitrary values, and they will appear properly during formatting.",
+          "status": "testable",
+          "reason": "The minusSign of ar is two characters, [U+200E] and '-'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "ar", "currency": "EGP", "format_length": "standard", "number": "-12.5", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__parsing_conflicts",
+          "behaviour": "Symbols and strings that conflict make parsing unreliable.",
+          "quote": "_However, care must be taken that the symbols and strings do not conflict, or parsing will be unreliable._",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Sample_Patterns_and_Results__primary_grouping",
+          "behaviour": "The digits between the last grouping separator of the pattern and the end of the integer part give the size of the first group.",
+          "quote": "the interval between the last one and the end of the integer defines the primary grouping size",
+          "status": "testable",
+          "reason": "en has '¤#,##0.00': groups of three digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1234567.89", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__secondary_grouping",
+          "behaviour": "The digits between the last two grouping separators of the pattern give the size of all other groups.",
+          "quote": "and the interval between the last two defines the secondary grouping size",
+          "status": "testable",
+          "reason": "hi has '¤#,##,##0.00': a first group of three digits and then groups of two.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "hi", "currency": "INR", "format_length": "standard", "number": "123456789", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__other_separators",
+          "behaviour": "More than two grouping separators in a pattern: all but the last two are ignored.",
+          "quote": "All others are ignored, so \"#,##,###,####\" == \"###,###,####\" == \"##,#,###,####\".",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has more than two grouping separators.",
+          "test_inputs": []
+        },
+        {
+          "id": "Sample_Patterns_and_Results__fraction_grouping",
+          "behaviour": "A grouping separator can be in the fraction part of a pattern.",
+          "quote": "The grouping separator may also occur in the fractional part, such as in “#,##0.###,#”.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a grouping separator in the fraction part (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Sample_Patterns_and_Results__decimals_from_data",
+          "behaviour": "The number of fraction digits of a currency format comes from the supplemental data.",
+          "quote": "The exact number of decimals is overridden with the decimal count in supplementary data or by API settings.",
+          "status": "testable",
+          "reason": "The en pattern '¤#,##0.00' has two fraction digits. supplementalData.xml gives JPY 0 digits and KWD 3 digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1234.56", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "KWD", "format_length": "standard", "number": "1234.5678", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__decimals_from_api",
+          "behaviour": "A number of fraction digits that the call sets is used instead.",
+          "quote": "or by API settings",
+          "status": "testable",
+          "reason": "USD has 2 fraction digits and JPY has 0 in supplementalData.xml; the setting of the call changes both. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12", "precision": "fraction:0-0"},
+            {"currency_display": "symbol", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "12.25", "precision": "fraction:2-2"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__min_grouping_show",
+          "behaviour": "A number gets group separators if its integer digits are at least minimumGroupingDigits plus the grouping size.",
+          "quote": "The attribute value is used by adding it to the grouping separator value.",
+          "status": "testable",
+          "reason": "pl has minimumGroupingDigits 2 and groups of three, so five integer digits are needed. en takes minimumGroupingDigits 1 from root, so four are enough. ee has 3 (draft contributed), so six are needed. The table #Examples_of_minimumGroupingDigits has the same reading.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pl", "currency": "PLN", "format_length": "standard", "number": "12345.5", "precision": "default"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1234.5", "precision": "default"},
+            {"currency_display": "symbol", "locale": "ee", "currency": "GHS", "format_length": "standard", "number": "123456.5", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Sample_Patterns_and_Results__min_grouping_suppress",
+          "behaviour": "A number with fewer integer digits gets no group separator.",
+          "quote": "If the input number has fewer integer digits, the grouping separator is suppressed.",
+          "status": "testable",
+          "reason": "pl has minimumGroupingDigits 2 and groups of three: four integer digits get no separator. ee has 3 (draft contributed): five integer digits get none.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pl", "currency": "PLN", "format_length": "standard", "number": "1234.5", "precision": "default"},
+            {"currency_display": "symbol", "locale": "ee", "currency": "GHS", "format_length": "standard", "number": "12345.5", "precision": "default"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Rounding",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "currency_usage"],
+      "behaviours": [
+        {
+          "id": "Rounding__increment_math",
+          "behaviour": "Rounding to an increment means: divide by the increment, round to an integer, multiply by the increment.",
+          "quote": "Mathematically, rounding to specific increments is performed by dividing by the increment, rounding to an integer, then multiplying by the increment.",
+          "status": "testable",
+          "reason": "supplementalData.xml gives CAD cashRounding 5 with 2 digits, an increment of 0.05. No currency pattern and no rounding attribute in CLDR has an increment, so cash usage is the only way to reach an increment. 1.23 is nearer to the multiple above it, and 1.22 to the multiple below it. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "1.23", "currency_usage": "cash"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "1.22", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "Rounding__pattern_increment",
+          "behaviour": "A rounding increment can be written in the pattern.",
+          "quote": "To specify a rounding increment in a pattern, include the increment in the pattern itself.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has a rounding increment (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        },
+        {
+          "id": "Rounding__only_output",
+          "behaviour": "Rounding changes only the formatted string.",
+          "quote": "Rounding only affects the string produced by formatting. It does not affect parsing or change any numerical values.",
+          "status": "untestable",
+          "reason": "This is about parsing and about the value that is kept. The formatted output cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Rounding__half_even",
+          "behaviour": "Without another choice, a tie is rounded to the even neighbour.",
+          "quote": "In the absence of such choices, the default is to round \"half-even\", as described in IEEE arithmetic.",
+          "status": "testable",
+          "reason": "USD has 2 fraction digits. 1.125 and 1.375 are exact in binary, so both are real ties: the even neighbour is below the first and above the second, which tells half-even from half-up and from half-down. With the cash increment 0.05 of CAD (cashRounding 5), 0.125 and 0.375 are ties in the same way. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1.125", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1.375", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "0.125", "currency_usage": "cash"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "0.375", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "Rounding__locale_rounding",
+          "behaviour": "A locale can have a rounding increment in its currency patterns.",
+          "quote": "Some locales use rounding in their currency formats to reflect the smallest currency denomination.",
+          "status": "untestable",
+          "reason": "No currency pattern of a CLDR locale has a rounding increment today.",
+          "test_inputs": []
+        },
+        {
+          "id": "Rounding__rounding_digits",
+          "behaviour": "The digits 1 to 9 in a pattern give a rounding increment and are otherwise like 0.",
+          "quote": "In a pattern, digits '1' through '9' specify rounding, but otherwise behave identically to digit '0'.",
+          "status": "untestable",
+          "reason": "No currency pattern in CLDR has an unquoted digit 1 to 9 (all 8020 currency pattern values were scanned).",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Currencies",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "Currencies__symbol_by_code",
+          "behaviour": "The currency pattern is used with the symbol that the locale has for the currency code.",
+          "quote": "In formatting currencies, the currency number format is used with the appropriate symbol from `<currencies>`, according to the currency code.",
+          "status": "testable",
+          "reason": "The symbol of USD is $ in en and US$ in en_CA.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbol", "locale": "en_CA", "currency": "USD", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "Currencies__old_codes",
+          "behaviour": "A currency that is no longer in use can be formatted.",
+          "quote": "The `<currencies>` list can contain codes that are no longer in current use, such as PTE.",
+          "status": "testable",
+          "reason": "en has the display names 'Portuguese escudo' and 'Portuguese escudos' for PTE and no symbol; supplementalData.xml lists PTE for PT until 2002-02-28.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "PTE", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "Currencies__choice_attribute",
+          "behaviour": "The choice attribute of a symbol is not used.",
+          "quote": "The `choice` attribute has been deprecated.",
+          "status": "untestable",
+          "reason": "No symbol element in CLDR has the choice attribute.",
+          "test_inputs": []
+        },
+        {
+          "id": "Currencies__narrow_fallback",
+          "behaviour": "If the currency has no narrow symbol, the regular symbol is used for the narrow symbol.",
+          "quote": "**Symbol fallback:** If a currency has no narrow symbol, the symbol is used.",
+          "status": "testable",
+          "reason": "XAF has the symbol FCFA in en and in root, and no narrow symbol in any locale of the chain.",
+          "test_inputs": [
+            {"currency_display": "symbolNarrow", "locale": "en", "currency": "XAF", "format_length": "standard", "number": "1234"}
+          ]
+        },
+        {
+          "id": "Currencies__narrow_parent",
+          "behaviour": "A narrow symbol of a parent locale counts as the narrow symbol of the currency.",
+          "quote": "If a currency has no narrow symbol, the symbol is used.",
+          "status": "needs_review",
+          "reason": "It is unclear which symbol is used when the locale has its own regular symbol and only a parent has the narrow symbol. en has the symbol CA$ for CAD and no narrow symbol; root has the narrow symbol $. By tr35.md (Lateral Inheritance: alt falls back to no alt in the same locale before the parent) the narrow symbol in en is CA$; by plain parent inheritance, and in the example of the ¤¤¤¤¤ row ($12.00), it is $.",
+          "test_inputs": []
+        },
+        {
+          "id": "Currencies__code_fallback",
+          "behaviour": "If the currency has no symbol, its ISO code is shown.",
+          "quote": "If it has no symbol, the ISO 4217 code is used.",
+          "status": "testable",
+          "reason": "VED has no symbol element in de or in root, with or without alt=\"narrow\".",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de", "currency": "VED", "format_length": "standard", "number": "12.5"},
+            {"currency_display": "symbolNarrow", "locale": "de", "currency": "VED", "format_length": "standard", "number": "12.5"}
+          ]
+        },
+        {
+          "id": "Currencies__iso_pattern",
+          "behaviour": "An amount with the ISO code is formatted with the currency pattern.",
+          "quote": "**ISO code formatting:** When formatting with the ISO 4217 code, the `<currencyFormat>` pattern is used.",
+          "status": "testable",
+          "reason": "en has the currency pattern '¤#,##0.00', with the code before the number, and the currency unitPattern '{0} {1}', with the name after it.",
+          "test_inputs": [
+            {"currency_display": "code", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#formatting-currency-display-names-unitpattern",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf", "precision"],
+      "behaviours": [
+        {
+          "id": "formatting-currency-display-names-unitpattern__explicit_count",
+          "behaviour": "For exactly 0 or 1, a form with count 0 or count 1 is used if there is one.",
+          "quote": "If the numeric value is exactly 0 or 1, first see if there is a count with a matching explicit number (0 or 1). If so, use that string",
+          "status": "untestable",
+          "reason": "No currency displayName and no currency unitPattern in CLDR has count=\"0\" or count=\"1\" (ldml.dtd allows both).",
+          "test_inputs": []
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__plural_count",
+          "behaviour": "Otherwise the count is the plural category of the number in the language.",
+          "quote": "Otherwise, determine the `count` value that corresponds to _n_ using the rules in _[- Language Plural Rules](#Language_Plural_Rules)_",
+          "status": "testable",
+          "reason": "ru has the categories one, few, many and other, and four different names for JPY. JPY has 0 fraction digits, so 1 is one, 2 is few and 5 is many. RUB has 2 fraction digits, and a number with visible fraction digits is other in ru.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "ru", "currency": "JPY", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "ru", "currency": "JPY", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "ru", "currency": "JPY", "format_length": "standard", "number": "5", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "ru", "currency": "RUB", "format_length": "standard", "number": "1.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__unit_pattern_count",
+          "behaviour": "The unitPattern with that count is used, from the locale or one of its parents below root.",
+          "quote": "Look for a `unitPattern` element that matches the `count` value, starting in the current locale and then following the locale fallback chain up to, but not including root.",
+          "status": "testable",
+          "reason": "ro has the currency unitPattern '{0} {1}' for one and few and '{0} de {1}' for other. JPY has 0 fraction digits, so 2 is few and 20 is other in ro.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "ro", "currency": "JPY", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "ro", "currency": "JPY", "format_length": "standard", "number": "20", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__unit_pattern_other",
+          "behaviour": "If there is no unitPattern with that count, the unitPattern with count other is used, from the locale, a parent or root.",
+          "quote": "If no matching `unitPattern` element was found in the previous step, then look for a `unitPattern` element that matches `count=\"other\"`, starting in the current locale and then following the locale fallback chain up to root",
+          "status": "testable",
+          "reason": "si has only the currency unitPattern with count other, '{1}{0}'; 1 LKR (2 fraction digits) is one in si, and going to root before the other form of si would give '{0} {1}'. de has only inheritance markers, so root gives '{0} {1}'.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "si", "currency": "LKR", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__unit_pattern_position",
+          "behaviour": "The unitPattern gives the order of the number and the display name.",
+          "quote": "The resulting unitPattern element indicates the appropriate positioning of the numeric value and the currency display name.",
+          "status": "testable",
+          "reason": "en has '{0} {1}', with the number first. si has '{1}{0}', with the name first and no space.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "si", "currency": "LKR", "format_length": "standard", "number": "5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_count",
+          "behaviour": "The displayName with that count is used, from the locale or one of its parents below root.",
+          "quote": "Look for a `displayName` element that matches the `count` value, starting in the current locale and then following the locale fallback chain up to, but not including root.",
+          "status": "testable",
+          "reason": "en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other). ISK has 0 fraction digits, so 1 is one and 2 is other.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_other",
+          "behaviour": "If there is no displayName with that count, the displayName with count other is used.",
+          "quote": "If no matching `displayName` element was found in the previous step, then look for a `displayName` element that matches `count=\"other\"`",
+          "status": "testable",
+          "reason": "fr has for JPY 'yen japonais' (no count and one) and 'yens japonais' (other), and none for many. 1000000 with 0 fraction digits is many in fr.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "fr", "currency": "JPY", "format_length": "standard", "number": "1000000", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_fallback_order",
+          "behaviour": "A displayName with the count in a parent locale is taken before a displayName without count in the locale itself.",
+          "quote": "then look for a `displayName` element that matches `count=\"other\"`, starting in the current locale and then following the locale fallback chain up to, but not including root.",
+          "status": "needs_review",
+          "reason": "These steps look in the whole locale chain for the count before they try count other and then no count. tr35.md (Lateral Inheritance, table Count Fallback: currency) tries the count, other and no count in one locale before it goes to the parent. en_AU has for UYU only the displayName without count, 'Peso Uruguayo', and en has 'Uruguayan peso' (one) and 'Uruguayan pesos' (other). For 12.5 UYU in en_AU these steps give 'Uruguayan pesos' and tr35.md gives 'Peso Uruguayo'.",
+          "test_inputs": []
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_no_count",
+          "behaviour": "If there is no displayName with count other either, the displayName without count is used.",
+          "quote": "If no matching `displayName` element was found in the previous step, then look for a `displayName` element with no count",
+          "status": "testable",
+          "reason": "de has for EUR only the displayName without count, 'Euro'.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "de", "currency": "EUR", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_code",
+          "behaviour": "If the currency has no displayName at all, its code is used as the name.",
+          "quote": "If there is no `displayName` element, use the currency code itself (for example, \"ZWD\").",
+          "status": "testable",
+          "reason": "de and root have no displayName for VED.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "de", "currency": "VED", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__decimal_pattern",
+          "behaviour": "The number is formatted with the decimal pattern of the locale, not with its currency pattern.",
+          "quote": "Use the locale’s `<decimalFormats …>` pattern, not the `<currencyFormats>` pattern that is used with the symbol (eg, Z$).",
+          "status": "testable",
+          "reason": "ml has the decimal pattern '#,##,##0.###' and the currency pattern '¤#,##0.00', so the grouping shows which one is used. en has the decimal pattern '#,##0.###' and the accounting currency pattern '¤#,##0.00;(¤#,##0.00)', so parentheses in the output come from the currency pattern.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "ml", "currency": "INR", "format_length": "standard", "number": "1234567.5", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "-3.27", "locale_keyword_cf": "account", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_decimals",
+          "behaviour": "The number of fraction digits comes from the supplemental data of the currency.",
+          "quote": "reset the number of decimals according to the supplemental `<currencyData>`",
+          "status": "testable",
+          "reason": "The en decimal pattern '#,##0.###' has no fixed fraction digits. USD has 2 digits and JPY 0 digits in supplementalData.xml.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1234.56", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_currency_decimal",
+          "behaviour": "The currencyDecimal symbol of the locale is used as the decimal separator.",
+          "quote": "and use the currencyDecimal symbol if different from the decimal symbol",
+          "status": "testable",
+          "reason": "fr_CH has currencyDecimal '.' and the decimal separator ','.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "fr_CH", "currency": "CHF", "format_length": "standard", "number": "12.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__name_decimals_api",
+          "behaviour": "The call can set another number of fraction digits.",
+          "quote": "The number of decimals should be overridable in an API, so that clients can choose between “2 US dollars” and “2.00 US dollars”.",
+          "status": "testable",
+          "reason": "USD has 2 fraction digits in supplementalData.xml; the input asks for 0. This is the example of the spec. en has the unitPattern '{0} {1}' and the decimal pattern '#,##0.###'.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "fraction:0-0"}
+          ]
+        },
+        {
+          "id": "formatting-currency-display-names-unitpattern__substitution",
+          "behaviour": "The formatted number takes the place of {0} and the display name the place of {1} in the unitPattern.",
+          "quote": "Substitute the formatted numeric value for the {0} in the `unitPattern`, and the currency display name for the {1}.",
+          "status": "testable",
+          "reason": "en has the unitPattern '{0} {1}' and for ZWD the name 'Zimbabwean dollars (1980–2008)' (other); ZWD has 0 fraction digits. 1234 ZWD is the example of the spec.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ZWD", "format_length": "standard", "number": "1234", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#currency-boundary-spacing-currencyspacing",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "currency-boundary-spacing-currencyspacing__preferred_variant",
+          "behaviour": "The alphaNextToNumber pattern variant is used for the spacing of the symbol, in preference to currencySpacing.",
+          "quote": "In CLDR 42 and later, the preferred way to handle this is via the `alt=\"alphaNextToNumber\"` variant of the `currencyFormat` `pattern`",
+          "status": "needs_review",
+          "reason": "The text gives currencySpacing as the way for implementations that do not support the alphaNextToNumber variant, and does not say whether the others must apply it too. Only root has currencySpacing data (currencyMatch [[:^S:]&[:^Z:]], surroundingMatch [:digit:], insertBetween [U+00A0]). The two differ for XCG in en (symbol 'Cg.' from root, pattern '¤#,##0.00'): currencySpacing inserts [U+00A0] after the '.', and the variant rule keeps the standard pattern because '.' is not a letter.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-boundary-spacing-currencyspacing__before_currency",
+          "behaviour": "If ¤ is after the number, the first character of the symbol is in currencyMatch and the character before ¤ is in surroundingMatch, the insertBetween text is put before the symbol.",
+          "quote": "The `beforeCurrency` element governs this case, since we are looking _before_ the \"¤\" symbol.",
+          "status": "needs_review",
+          "reason": "The text gives currencySpacing as the way for implementations that do not support the alphaNextToNumber variant, and does not say whether the others must apply it too. Only root has currencySpacing data (currencyMatch [[:^S:]&[:^Z:]], surroundingMatch [:digit:], insertBetween [U+00A0]). km has the pattern '#,##0.00¤' and shows CHF with the symbol CHF: here currencySpacing and the variant '#,##0.00[U+00A0]¤' give the same result, so the input does not show which one is used.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-boundary-spacing-currencyspacing__after_currency",
+          "behaviour": "If ¤ is before the number, the last character of the symbol is in currencyMatch and the character after ¤ is in surroundingMatch, the insertBetween text is put after the symbol.",
+          "quote": "The `afterCurrency` element governs this case, since we are looking _after_ the \"¤\" symbol.",
+          "status": "needs_review",
+          "reason": "The text gives currencySpacing as the way for implementations that do not support the alphaNextToNumber variant, and does not say whether the others must apply it too. Only root has currencySpacing data (currencyMatch [[:^S:]&[:^Z:]], surroundingMatch [:digit:], insertBetween [U+00A0]). For XCG in en (symbol 'Cg.' from root, pattern '¤#,##0.00') this rule inserts [U+00A0], and the alphaNextToNumber rule does not, because '.' is not a letter.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-boundary-spacing-currencyspacing__no_insertion",
+          "behaviour": "If the symbol character at the boundary is not in currencyMatch, nothing is inserted.",
+          "quote": "However, the `currencyMatch` is **not** positive, since the \"\\$\" in \"US\\$\" is at the end of the currency symbol being substituted. So the insertion is not made.",
+          "status": "testable",
+          "reason": "In en_CA the symbol of USD is US$ and the pattern is '¤#,##0.00', as in the example of the spec. The last character $ (category Sc) is outside the currencyMatch of root, [[:^S:]&[:^Z:]], and it is not a letter, so the alphaNextToNumber rule gives the same result.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_CA", "currency": "USD", "format_length": "standard", "number": "12.5"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#currency-specific-decimal-and-grouping-overrides",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__decimal_override",
+          "behaviour": "If the locale has a decimal separator for the currency, that separator is used.",
+          "quote": "Currencies can also contain optional grouping, decimal data, and pattern elements.",
+          "status": "testable",
+          "reason": "et has for EEK the decimal separator '.', and its regular one is ','; its short pattern for type 1000000 is '0[U+00A0]mln[U+00A0]¤'. pt_CV has for CVE the decimal separator '$' (and the symbol [U+200B]).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "et", "currency": "EEK", "format_length": "standard", "number": "12345.5"},
+            {"currency_display": "symbol", "locale": "et", "currency": "EEK", "format_length": "short", "number": "1200000"},
+            {"currency_display": "symbol", "locale": "pt_CV", "currency": "CVE", "format_length": "standard", "number": "12345.5"}
+          ]
+        },
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__group_override",
+          "behaviour": "If the locale has a group separator for the currency, that separator is used.",
+          "quote": "Currencies can also contain optional grouping, decimal data, and pattern elements.",
+          "status": "testable",
+          "reason": "de_LU has for LUF the group separator ',' and the decimal separator '.'; the regular ones (from de) are '.' and ','. LUF has 0 fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "de_LU", "currency": "LUF", "format_length": "standard", "number": "1234567"}
+          ]
+        },
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__pattern_override",
+          "behaviour": "If the locale has a pattern for the currency, that pattern is used.",
+          "quote": "Currencies can also contain optional grouping, decimal data, and pattern elements.",
+          "status": "testable",
+          "reason": "en_150 has for EUR the pattern '¤#,##0.00', and its standard pattern is '#,##0.00[U+00A0]¤'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_150", "currency": "EUR", "format_length": "standard", "number": "1234.5"}
+          ]
+        },
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__symbols_fallback",
+          "behaviour": "If the currency has no such data, the separators and the pattern of the locale are used.",
+          "quote": "This data is inherited from the `<symbols>` in the same locale data",
+          "status": "testable",
+          "reason": "et has no decimal element for EUR; its regular decimal separator is ','. en_150 has no pattern element for USD; its standard pattern is '#,##0.00[U+00A0]¤'.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "et", "currency": "EUR", "format_length": "standard", "number": "12345.5"},
+            {"currency_display": "symbol", "locale": "en_150", "currency": "USD", "format_length": "standard", "number": "1234.5"}
+          ]
+        },
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__chain_inheritance",
+          "behaviour": "Currency-specific data of a parent locale is used in its child locales.",
+          "quote": "(if not present in the chain up to root)",
+          "status": "testable",
+          "reason": "pt_PT has for PTE the decimal separator '$' and the group separator ','. pt_CV (parent pt_PT) holds only inheritance markers for them and has no separators of its own.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "pt_CV", "currency": "PTE", "format_length": "standard", "number": "1234567.89"}
+          ]
+        },
+        {
+          "id": "currency-specific-decimal-and-grouping-overrides__inheritance_order",
+          "behaviour": "Currency-specific data of a parent locale is taken before the symbols of the locale itself.",
+          "quote": "See the main document _[Multiple Inheritance](tr35.md#Multiple_Inheritance)_.",
+          "status": "needs_review",
+          "reason": "This piece looks for the currency-specific data in the whole chain and only then takes the symbols of the locale. The linked section of tr35.md (Lateral Inheritance) takes the symbols and the currencyFormat of the same locale before the parent. it has for ITL the group separator '.', and it_CH has its own group separator ' (U+0027): 1234567 ITL in it_CH has '.' by this piece and ' by tr35.md. en_150 has for EUR the pattern '¤#,##0.00', and en_NL has its own standard pattern '¤[U+00A0]#,##0.00;¤[U+00A0]-#,##0.00': 12.5 EUR in en_NL differs in the same way.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#currency-codes-and-currency-amounts",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "currency-codes-and-currency-amounts__interchange",
+          "behaviour": "A currency value is never passed on without its currency code.",
+          "quote": "_Currency values should **never** be interchanged without a known currency code.",
+          "status": "untestable",
+          "reason": "This is about the interchange of data, not about formatting. The formatted output cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-codes-and-currency-amounts__locale_independent",
+          "behaviour": "Any currency can be formatted in any locale; the locale only decides how it is shown.",
+          "quote": "Notice that the currency code is completely independent of the end-user's language or locale.",
+          "status": "testable",
+          "reason": "bg has the symbol лв. for BGN. In en the symbol of BGN is the code BGN. Both are the example of the spec (1234.56 BGN for a Bulgarian and for an English user).",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "bg", "currency": "BGN", "format_length": "standard", "number": "1234.56"},
+            {"currency_display": "symbol", "locale": "en", "currency": "BGN", "format_length": "standard", "number": "1234.56"}
+          ]
+        },
+        {
+          "id": "currency-codes-and-currency-amounts__same_in_locales",
+          "behaviour": "The number of fraction digits of a currency is the same in every locale.",
+          "quote": "The number of decimal places **and** the rounding for each currency is not locale-specific data, and is not contained in the CLDR format.",
+          "status": "testable",
+          "reason": "supplementalData.xml gives JPY 0 digits. en has '¤#,##0.00' and de has '#,##0.00[U+00A0]¤', both with two fraction digits in the pattern.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1234.56"},
+            {"currency_display": "symbol", "locale": "de", "currency": "JPY", "format_length": "standard", "number": "1234.56"}
+          ]
+        },
+        {
+          "id": "currency-codes-and-currency-amounts__override_format",
+          "behaviour": "These values replace the fraction digits of the currency pattern.",
+          "quote": "Those values override whatever is given in the currency `numberFormat`.",
+          "status": "testable",
+          "reason": "The en pattern '¤#,##0.00' has two fraction digits; supplementalData.xml gives KWD 3 digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "KWD", "format_length": "standard", "number": "1234.5678"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Supplemental_Currency_Data",
+      "input_sets": [],
+      "behaviours": []
+    },
+    {
+      "id": "tr35-numbers.md#currency-fraction-digits-and-rounding-fractions",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "currency_usage"],
+      "behaviours": [
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__unlisted_currency",
+          "behaviour": "A currency that is not in the fractions list gets 2 fraction digits and no rounding increment.",
+          "quote": "If a particular currency does not occur in the fractions list, then it is given the defaults listed for the next two attributes.",
+          "status": "testable",
+          "reason": "USD has no info element in supplementalData.xml. The list has 75 currencies and an entry DEFAULT with digits 2 and rounding 0. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1.123", "currency_usage": "standard"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__digits_minimum",
+          "behaviour": "An amount is shown with at least the number of fraction digits of the currency.",
+          "quote": "the value 1 USD would format as \"$1.00\"",
+          "status": "testable",
+          "reason": "The digits values in supplementalData.xml are 0 (JPY), 2 (the default, USD), 3 (KWD) and 4 (CLF). 1 USD in en_US is the example of the spec. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00'; en_US inherits both.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "1", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "KWD", "format_length": "standard", "number": "1", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CLF", "format_length": "standard", "number": "1", "currency_usage": "standard"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__digits_maximum",
+          "behaviour": "An amount is shown with at most the number of fraction digits of the currency.",
+          "quote": "the value 1.123 USD would format as → \"$1.12\"",
+          "status": "testable",
+          "reason": "The digits values in supplementalData.xml are 0 (JPY), 2 (the default, USD), 3 (KWD) and 4 (CLF). 1.123 USD in en_US is the example of the spec. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00'; en_US inherits both.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en_US", "currency": "USD", "format_length": "standard", "number": "1.123", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "JPY", "format_length": "standard", "number": "1234.56", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "KWD", "format_length": "standard", "number": "1.23456", "currency_usage": "standard"},
+            {"currency_display": "symbol", "locale": "en", "currency": "CLF", "format_length": "standard", "number": "1.234567", "currency_usage": "standard"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__rounding_increment",
+          "behaviour": "The rounding attribute gives a rounding increment in units of the last fraction digit.",
+          "quote": "the rounding increment, in units of 10<sup>-digits</sup>.",
+          "status": "untestable",
+          "reason": "Every info element in supplementalData.xml has rounding=\"0\", so no data has an increment today.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__rounding_one",
+          "behaviour": "rounding 0 and rounding 1 give the same result.",
+          "quote": "Therefore, rounding=0 and rounding=1 have identical behavior.",
+          "status": "untestable",
+          "reason": "No info element in supplementalData.xml has rounding=\"1\", so the two cannot be compared.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__cash_digits",
+          "behaviour": "For cash, the number of fraction digits is cashDigits.",
+          "quote": "the number of decimal digits to be used when formatting quantities used in cash transactions",
+          "status": "testable",
+          "reason": "CZK has digits 2 and cashDigits 0 in supplementalData.xml. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "CZK", "format_length": "standard", "number": "12.34", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__cash_digits_default",
+          "behaviour": "For cash, a currency without cashDigits keeps its digits.",
+          "quote": "If absent, the value of \"digits\" should be used as a default.",
+          "status": "testable",
+          "reason": "KWD has digits 3 and no cashDigits, so a default of 2 gives another output. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "KWD", "format_length": "standard", "number": "1.2346", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__cash_rounding",
+          "behaviour": "For cash, the amount is rounded to the cashRounding increment, in units of the last cash fraction digit.",
+          "quote": "the cash rounding increment, in units of 10-cashDigits.",
+          "status": "testable",
+          "reason": "The cashRounding values other than 0 in supplementalData.xml are: 5 with 2 digits (CAD, CHF: 0.05), 50 with 2 digits (DKK: 0.50), 5 with 0 digits (HUF: 5) and 20 with cashDigits 2 (MRU: 0.20). en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "CAD", "format_length": "standard", "number": "1.23", "currency_usage": "cash"},
+            {"currency_display": "symbol", "locale": "en", "currency": "DKK", "format_length": "standard", "number": "1.3", "currency_usage": "cash"},
+            {"currency_display": "symbol", "locale": "en", "currency": "HUF", "format_length": "standard", "number": "1233", "currency_usage": "cash"},
+            {"currency_display": "symbol", "locale": "en", "currency": "MRU", "format_length": "standard", "number": "1.33", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__cash_rounding_one",
+          "behaviour": "cashRounding 0 and cashRounding 1 give the same result.",
+          "quote": "this has the same effect as cashRounding=\"1\"",
+          "status": "untestable",
+          "reason": "No info element in supplementalData.xml has cashRounding=\"1\", so the two cannot be compared.",
+          "test_inputs": []
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__cash_rounding_default",
+          "behaviour": "For cash, a currency without cashRounding uses its rounding value.",
+          "quote": "If absent, the value of \"rounding\" should be used as a default.",
+          "status": "testable",
+          "reason": "USD has no info element, so no cashRounding, and the default rounding 0: a cash amount must not be rounded to an increment. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1.23", "currency_usage": "cash"}
+          ]
+        },
+        {
+          "id": "currency-fraction-digits-and-rounding-fractions__round_to_digits",
+          "behaviour": "With rounding 0 the amount is still rounded to the fraction digits, not cut off.",
+          "quote": "should cause the value 2.006 to be displayed as “2.01”, not “2.00”.",
+          "status": "testable",
+          "reason": "CZK has digits 2 and rounding 0 in supplementalData.xml (today also cashDigits 0 and cashRounding 0). 2.006 CZK is the example of the spec. en has the standard pattern '¤#,##0.00' and its alphaNextToNumber variant '¤[U+00A0]#,##0.00', both with two fraction digits.",
+          "test_inputs": [
+            {"currency_display": "symbol", "locale": "en", "currency": "CZK", "format_length": "standard", "number": "2.006", "currency_usage": "standard"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#regional-currency-mappings-region",
+      "input_sets": [],
+      "behaviours": [
+        {
+          "id": "regional-currency-mappings-region__unknown_region",
+          "behaviour": "The region XXX stands for no valid currency or unknown circumstances.",
+          "quote": "The special value _XXX_ can be used to indicate that the region has no valid currency or that the circumstances are unknown",
+          "status": "untestable",
+          "reason": "The currency is an input of the formatting call. The mapping from region to currency never changes the formatted output.",
+          "test_inputs": []
+        },
+        {
+          "id": "regional-currency-mappings-region__validity_interval",
+          "behaviour": "A currency is valid in a region from its from date to its to date.",
+          "quote": "**from:** the currency was valid from the datetime indicated by the value.",
+          "status": "untestable",
+          "reason": "The currency is an input of the formatting call. The mapping from region to currency never changes the formatted output.",
+          "test_inputs": []
+        },
+        {
+          "id": "regional-currency-mappings-region__transition_timezone",
+          "behaviour": "The tz and to-tz attributes give the time zone of the transition dates.",
+          "quote": "**tz:** the timezone associated with the `from` transition datetime.",
+          "status": "untestable",
+          "reason": "The currency is an input of the formatting call. The mapping from region to currency never changes the formatted output.",
+          "test_inputs": []
+        },
+        {
+          "id": "regional-currency-mappings-region__tender",
+          "behaviour": "A currency is legal tender unless tender is false.",
+          "quote": "**tender:** indicates whether the ISO currency code represents a currency that was or is legal tender in some country.",
+          "status": "untestable",
+          "reason": "The currency is an input of the formatting call. The mapping from region to currency never changes the formatted output.",
+          "test_inputs": []
+        },
+        {
+          "id": "regional-currency-mappings-region__primary_order",
+          "behaviour": "The order of the currency elements gives the primary currency of the region at any time.",
+          "quote": "The _ordering_ of the elements in the list tells us which was the primary currency during any period in time.",
+          "status": "untestable",
+          "reason": "The currency is an input of the formatting call. The mapping from region to currency never changes the formatted output.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Language_Plural_Rules",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number", "locale_keyword_cf", "precision"],
+      "behaviours": [
+        {
+          "id": "Language_Plural_Rules__cardinal_forms",
+          "behaviour": "The name of a currency next to a number is in the cardinal plural form for that number.",
+          "quote": "Cardinal plural forms express units such as time, currency or distance, used in conjunction with a number expressed in decimal digits",
+          "status": "testable",
+          "reason": "en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other). ISK has 0 fraction digits, so 1 is one and 2 is other.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "2", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Language_Plural_Rules__other_category",
+          "behaviour": "A number that fits no rule of the language is in the category other.",
+          "quote": "In addition, an \"other\" tag is always implicitly defined to cover the forms not explicitly designated by the tags defined for a language.",
+          "status": "testable",
+          "reason": "ru has rules for one, few and many, all with v = 0. RUB has 2 fraction digits, so 1.5 RUB has visible fraction digits and fits none; ru has the name 'российского рубля' for other.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "ru", "currency": "RUB", "format_length": "standard", "number": "1.5", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Language_Plural_Rules__visible_digits",
+          "behaviour": "The plural category is taken from the digits as they are shown, with trailing zeros.",
+          "quote": "A source number represents the visual appearance of the digits of the result.",
+          "status": "testable",
+          "reason": "The en rule for one is 'i = 1 and v = 0', and en has for USD 'US dollar' (one) and 'US dollars' (other). USD has 2 fraction digits, so 1 USD has two visible fraction digits (v = 2) by default and none (v = 0) when the call sets 0 fraction digits.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "default"},
+            {"currency_display": "name", "locale": "en", "currency": "USD", "format_length": "standard", "number": "1", "locale_keyword_cf": "none", "precision": "fraction:0-0"}
+          ]
+        },
+        {
+          "id": "Language_Plural_Rules__negative_numbers",
+          "behaviour": "A negative number has the plural category of its absolute value.",
+          "quote": "The plural category for negative numbers is calculated according to the absolute value of the source number",
+          "status": "testable",
+          "reason": "en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other); ISK has 0 fraction digits.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "-1", "locale_keyword_cf": "none", "precision": "default"}
+          ]
+        },
+        {
+          "id": "Language_Plural_Rules__leading_digits",
+          "behaviour": "Leading integer digits do not change the plural category.",
+          "quote": "leading integer digits don't have any effect on the plural category calculation",
+          "status": "untestable",
+          "reason": "A currency formatting call has no input that adds leading integer digits, so the formatted output cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Language_Plural_Rules__no_keyword_effect",
+          "behaviour": "Keywords of the locale identifier do not change the plural rules.",
+          "quote": "Currently there are no locale keywords that affect plural rule selection; they are selected using the base locale ID, ignoring any -u- extension keywords.",
+          "status": "testable",
+          "reason": "en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other). With the keyword cf=account the form for 1 ISK must still be the one of en.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "1", "locale_keyword_cf": "account", "precision": "default"}
+          ]
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Explicit_0_1_rules",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "Explicit_0_1_rules__explicit_cases",
+          "behaviour": "Forms for the explicit cases 0 and 1 can be given in any language.",
+          "quote": "The explicit “0” and “1” cases are not defined by language-specific rules, and are available in any language for the CLDR data items that accept them.",
+          "status": "untestable",
+          "reason": "No currency displayName and no currency unitPattern in CLDR has count=\"0\" or count=\"1\" (ldml.dtd allows both), so no data uses it today.",
+          "test_inputs": []
+        },
+        {
+          "id": "Explicit_0_1_rules__exact_values",
+          "behaviour": "The explicit cases 0 and 1 are for the exact values 0 and 1.",
+          "quote": "The explicit “0” and “1” cases apply to the exact numeric values 0 and 1 respectively.",
+          "status": "untestable",
+          "reason": "No currency displayName and no currency unitPattern in CLDR has count=\"0\" or count=\"1\" (ldml.dtd allows both), so no data uses it today.",
+          "test_inputs": []
+        },
+        {
+          "id": "Explicit_0_1_rules__precedence",
+          "behaviour": "The explicit cases 0 and 1 come before the categories zero and one.",
+          "quote": "The explicit “0” and “1” cases have precedence over the “zero” and “one” cases.",
+          "status": "untestable",
+          "reason": "No currency displayName and no currency unitPattern in CLDR has count=\"0\" or count=\"1\" (ldml.dtd allows both), so no data uses it today.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Using_cardinals",
+      "input_sets": ["currency_display", "locale", "currency", "format_length", "number"],
+      "behaviours": [
+        {
+          "id": "Using_cardinals__select_form",
+          "behaviour": "The form of a currency is selected by the count that the plural rules of the language give for the number.",
+          "quote": "To format a currency or unit type for a particular numeric value, determine the count value according to the plural rules for the language, then select the appropriate display form",
+          "status": "testable",
+          "reason": "en has for ISK 'Icelandic króna' (one) and 'Icelandic krónur' (other). ISK has 0 fraction digits, so 1 is one and 2 is other.",
+          "test_inputs": [
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "1"},
+            {"currency_display": "name", "locale": "en", "currency": "ISK", "format_length": "standard", "number": "2"}
+          ]
+        },
+        {
+          "id": "Using_cardinals__formats_rules",
+          "behaviour": "The rules of Number Symbols select the form of a currencyFormats element.",
+          "quote": "2.3 [Number Symbols](#Number_Symbols) (for `currencyFormat`s elements)",
+          "status": "needs_review",
+          "reason": "#Number_Symbols has no rule about count. The rules for the count of currencyFormats elements (unitPattern, short patterns) seem to be in #formatting-currency-display-names-unitpattern and #Compact_Number_Formats, so it is unclear which rules this item means.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Parsing_Numbers",
+      "input_sets": [],
+      "behaviours": [
+        {
+          "id": "Parsing_Numbers__context",
+          "behaviour": "A character that can be part of a currency symbol is told apart by its context.",
+          "quote": "For example, a period might be either the decimal separator, or part of a currency symbol (for example, \"NA f.\").",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Parsing_Numbers__tried_first",
+          "behaviour": "Currency symbols and codes are tried before the less ambiguous elements.",
+          "quote": "Since there are a wide variety of currency symbols and codes, this should be tried before the less ambiguous elements.",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Parsing_Numbers__first_found",
+          "behaviour": "If the input has more than one currency symbol, the first one is used.",
+          "quote": "If more than one sign, currency symbol, exponent, or percent/per mille occurs in the input, the first found should be used.",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Parsing_Numbers__longest_match",
+          "behaviour": "A currency symbol in the input is the longest match among the possible symbols.",
+          "quote": "A currency symbol in the input should be interpreted as the longest match found in the set of possible currency symbols.",
+          "status": "untestable",
+          "reason": "This is about parsing. No input of a formatting call can show it.",
+          "test_inputs": []
+        }
+      ]
+    },
+    {
+      "id": "tr35-numbers.md#Collapsing_Number_Ranges",
+      "input_sets": [],
+      "behaviours": [
+        {
+          "id": "Collapsing_Number_Ranges__currency_token",
+          "behaviour": "The name of a currency in a formatted value counts as a unit of measurement token.",
+          "quote": "`US dollars` → unit of measurement for the currency USD",
+          "status": "untestable",
+          "reason": "This is about a range of two amounts. A call that formats one currency amount cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Collapsing_Number_Ranges__no_compact_collapse",
+          "behaviour": "Compact notation is never collapsed in a range.",
+          "quote": "Never collapse scientific or compact notation.",
+          "status": "untestable",
+          "reason": "This is about a range of two amounts. A call that formats one currency amount cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Collapsing_Number_Ranges__one_code_point",
+          "behaviour": "A token of one code point, such as $, is not collapsed in a range.",
+          "quote": "Only collapse if the tokens are more than one code point in length. This is to increase clarity of strings such as \"$3–$5\".",
+          "status": "untestable",
+          "reason": "This is about a range of two amounts. A call that formats one currency amount cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Collapsing_Number_Ranges__closest_token",
+          "behaviour": "To collapse a range, the token next to the range separator is removed.",
+          "quote": "To perform the collapse, remove the token that is closest to the range separator.",
+          "status": "untestable",
+          "reason": "This is about a range of two amounts. A call that formats one currency amount cannot show it.",
+          "test_inputs": []
+        },
+        {
+          "id": "Collapsing_Number_Ranges__plural_form",
+          "behaviour": "The token that stays gets the plural form of the range.",
+          "quote": "When the tokens can have distinct plural forms, modify the remaining token so that it has the correct plural form.",
+          "status": "untestable",
+          "reason": "This is about a range of two amounts. A call that formats one currency amount cannot show it.",
+          "test_inputs": []
+        }
+      ]
+    }
+  ]
+}

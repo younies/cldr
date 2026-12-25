@@ -2,7 +2,7 @@
 
 These files list the behaviours of currency formatting in UTS #35, with test inputs and expected values for the testable ones.
 
-The behaviours and the test inputs are the output of one run of the LLM prompt in the design page [Behaviour-Based Test Generation for CLDR Conformance Tests](../../../../docs/site/development/development-process/design-proposals/behaviour-based-test-generation.md). They are not edited by hand. The reasons in `waiting.tsv` are written by AI. No person has reviewed these files yet.
+The behaviours and the test inputs are the output of one run of the LLM prompt in the design page [Behaviour-Based Test Generation for CLDR Conformance Tests](../../../../docs/site/development/development-process/design-proposals/behaviour-based-test-generation.md), with the source `docs/ldml/tr35-numbers.md` and the scope `formatting a currency amount`. They are not edited by hand. The reasons in `waiting.tsv` are written by AI. No person has reviewed these files yet.
 
 | File | Content |
 |---|---|
